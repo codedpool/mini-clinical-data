@@ -22,6 +22,8 @@ export interface Story {
   counter: { value: number; words: string; clean: boolean } | null;
   funnel: { label: string; patients: number | null }[];
   notes: Note[];
+  /** What happened to each answer, shown under its number. */
+  verdicts: { words: string; refused: boolean }[];
   log: boolean;
   caption: string;
   dark: boolean;
@@ -29,7 +31,7 @@ export interface Story {
 }
 
 export const EMPTY: Story = {
-  headline: "", detail: "", counter: null, funnel: [], notes: [], log: false, caption: "",
+  headline: "", detail: "", counter: null, funnel: [], notes: [], verdicts: [], log: false, caption: "",
   dark: false, timeline: [],
 };
 
@@ -99,6 +101,8 @@ export class Director {
     this.simulation.lightGoal = 1;
     this.simulation.beam = null;
     this.simulation.label.goal = 0;
+    this.simulation.lockGoal = 0;
+    this.simulation.tip(false);
   }
 
   /** The opening picture: the last finished run, sealed. */
@@ -109,7 +113,7 @@ export class Director {
       detail: this.facts.can_run
         ? "Run the pipeline to pour in the raw records and watch the answer come out."
         : "Start the server with --data and your data folder to run the pipeline from here.",
-      caption: `The last finished run. ${oneDotIs(this.simulation.unit, "row", "rows")}.`,
+      caption: `The last finished run. ${oneDotIs(this.simulation.unit, "row", "rows")}. Drag the tube to swing it.`,
     });
   }
 
@@ -228,7 +232,7 @@ export class Director {
 
   // ---- answers
 
-  /** Everyone steps out of the tube, and only the people who match stay lit. */
+  /** The tube pours out one dot per patient, and everyone who does not match goes back in. */
   async present(reply: Reply): Promise<void> {
     const { simulation, facts } = this;
     const patients = facts.quality.files.find((file) => file.file === "patients")?.kept ?? 0;
@@ -237,28 +241,44 @@ export class Director {
     simulation.drops = [];
     simulation.tubeGoal = -0.075;
     this.tell(reply.title);
-    await wait(0.7);
+    simulation.capGoal = 1;
+    await wait(0.6);
+    simulation.tip(true);
+    await wait(0.4);
     simulation.crowd(patients);
     this.set({
-      caption: oneDotIs(unitsPerDot(patients), "patient", "patients"),
+      caption: `${oneDotIs(unitsPerDot(patients), "patient", "patients")}. Anyone who does not match goes back in.`,
       funnel: [{ label: "patients in the data", patients }],
     });
-    await wait(2.1);
-    if (reply.patients === null) return this.lightsOut(reply.message);
+    await wait(2.2);
+    simulation.tip(false);
+    await wait(0.5);
+    if (reply.patients === null) {
+      this.set({ funnel: [] });
+      simulation.refuse(numberShape);
+      return this.lockUp("Answer refused", reply.message, []);
+    }
     for (const step of reply.funnel) {
       this.set({ funnel: [...this.story.funnel, step] });
       if (step.patients !== null) simulation.keep(step.patients);
-      await wait(0.9);
+      await wait(1.1);
     }
     simulation.keep(reply.patients);
     simulation.spell(reply.patients, numberShape);
-    await wait(2);
+    await wait(0.8);
+    simulation.capGoal = 0;
+    await wait(1.2);
   }
 
-  private lightsOut(detail: string): void {
-    this.simulation.dimEveryone();
+  /** The cap slams shut and the lights drop, then come back so that everything can be read. */
+  private async lockUp(headline: string, detail: string, verdicts: Story["verdicts"]): Promise<void> {
+    this.simulation.slam();
+    await wait(0.25);
     this.simulation.lightGoal = 0;
-    this.set({ dark: true, funnel: [], caption: "", headline: "Not released", detail });
+    this.set({ dark: true, caption: "", headline, detail, verdicts });
+    await wait(4.5);
+    this.simulation.lightGoal = 1;
+    this.set({ dark: false });
   }
 
   async ask(study: Study): Promise<void> {
@@ -270,15 +290,30 @@ export class Director {
     await this.present(this.facts.answer);
     if (!this.facts.answer.released) return;
     await wait(1);
-    this.set({ funnel: [] });
-    this.tell("Now ask almost the same question", "“Above 5.7%” becomes “5.7% or above”. Subtract the two answers and you learn who sits exactly on the line.");
-    await wait(4.5);
-    const reply = await ask(nudge(this.facts.official));
+    const { simulation, facts } = this;
+    const first = { words: "First answer, released", refused: false };
+    simulation.spell(this.facts.answer.patients ?? 0, numberShape, "left");
+    this.set({ funnel: [], caption: "", verdicts: [first] });
+    this.tell("Now ask almost the same question", "“Above 5.7%” becomes “5.7% or above”. Subtract the two answers and you learn how many people sit exactly on the line.");
+    await wait(3);
+    simulation.capGoal = 1;
+    await wait(0.4);
+    simulation.tip(true);
+    await wait(0.4);
+    simulation.gather();
+    const reply = await ask(nudge(facts.official));
+    await wait(1.8);
     if (reply.released) {
-      this.tell("Released", "The two groups differ by enough people that nobody stands out.");
-    } else {
-      this.lightsOut("Either answer is safe alone. Together they would point at a handful of patients, so the second one stays dark.");
+      simulation.tip(false);
+      simulation.capGoal = 0;
+      return this.tell("Released", "The two groups differ by enough people that nobody stands out.");
     }
+    simulation.refuse(numberShape, "right");
+    await this.lockUp(
+      "Second answer refused",
+      "Each answer is safe alone. Together they would point at a handful of patients, so the tube locks.",
+      [first, { words: "Second answer, refused", refused: true }],
+    );
   }
 
   // ---- attacks

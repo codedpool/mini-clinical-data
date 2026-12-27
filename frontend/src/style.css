@@ -34,9 +34,9 @@ button:disabled { opacity: .4; cursor: default; }
 .controls { display: flex; flex-wrap: wrap; gap: .8rem; }
 
 /* ---- live screen */
-.live { position: fixed; inset: 0; overflow: hidden;
+.live { position: fixed; inset: 0; overflow: hidden; isolation: isolate;
         background: radial-gradient(circle at 50% 45%, #fff, #efebfa 75%); }
-.live::before { content: ""; position: absolute; inset: 0; background: #17112e; opacity: 0;
+.live::before { content: ""; position: absolute; inset: 0; background: #17112e; opacity: 0; z-index: -1;
                 transition: opacity .6s; }
 .live.dark { --ink: #f4f1ff; --quiet: #c0b7e2; color: var(--ink); }
 .live.dark::before { opacity: 1; }
@@ -59,6 +59,13 @@ button:disabled { opacity: .4; cursor: default; }
 .notes.log p { margin-bottom: .7rem; font-size: .95rem; line-height: 1.35; }
 .notes.log b { font-size: 1rem; line-height: 1.3; }
 .live .funnel li { animation: arrive .5s both; }
+.verdicts { position: absolute; left: 57vw; width: 38.5vw; top: 63vh; display: flex; justify-content: space-around;
+            list-style: none; margin: 0; padding: 0; font: 600 1.25rem/1.3 var(--display); text-align: center; }
+.verdicts li { animation: arrive .5s both; flex: 0 1 46%; color: var(--violet); }
+.verdicts li:first-child { margin-right: auto; }
+.verdicts .refused { color: #c22a4e; }
+.dark .verdicts li { color: #cabdff; }
+.dark .verdicts .refused { color: #ff8ea8; }
 .caption { position: absolute; bottom: 5.4rem; right: 4vw; width: 16.5rem; margin: 0; text-align: right;
            color: var(--quiet); font-size: .95rem; }
 .timeline { display: flex; gap: 3px; height: 2rem; margin-top: 1rem; font-size: .88rem; color: var(--quiet); }
@@ -94,6 +101,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--violet); }
   .live > div:first-child { position: relative !important; height: 56vh !important; }
   .live header { position: relative; order: -1; }
   .live .story, .notes { position: static; width: auto; margin: 0 5vw 1.5rem; }
+  .verdicts { position: static; width: auto; margin: 0 5vw 1rem; }
   .caption { position: static; width: auto; margin: 0 5vw 1rem; text-align: left; }
   .live footer { position: fixed; background: #f6f4fc; padding: .7rem 5vw; }
   .live.dark footer { background: #17112e; }

@@ -62,6 +62,11 @@ function LiveScreen({ facts }: { facts: Facts }) {
             ))}
           </aside>
         )}
+        {!asking && (
+          <ul className="verdicts">
+            {story.verdicts.map(({ words, refused }) => <li key={words} className={refused ? "refused" : ""}>{words}</li>)}
+          </ul>
+        )}
         <p className="caption">{story.caption}</p>
       </main>
       <footer>
