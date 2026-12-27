@@ -26,3 +26,5 @@ dist/
 
 # The hackathon brief is not ours to publish
 *.pdf
+/rehearsal/
+/sample-data/
