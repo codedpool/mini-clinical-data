@@ -6,7 +6,7 @@ from clinical_platform.cli import OFFICIAL_STUDY
 
 @pytest.fixture(scope="module")
 def results() -> list[CaseResult]:
-    return run_attacks(OFFICIAL_STUDY)
+    return list(run_attacks(OFFICIAL_STUDY))
 
 
 def test_every_attack_is_handled(results: list[CaseResult]) -> None:

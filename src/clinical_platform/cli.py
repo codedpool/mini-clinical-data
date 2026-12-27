@@ -10,7 +10,7 @@ from typing import Annotated
 import typer
 
 from clinical_platform import pipeline
-from clinical_platform.attack import run_attacks
+from clinical_platform.attack import run_attacks, save_report
 from clinical_platform.checks import independent, leaks
 from clinical_platform.errors import PlatformError
 from clinical_platform.privacy import Pseudonymizer, load_key
@@ -109,9 +109,10 @@ def attack(
     ] = None,
 ) -> None:
     """Feed the pipeline bad data and hostile queries, and show how it responds."""
-    results = run_attacks(OFFICIAL_STUDY)
+    results = []
     group = ""
-    for result in results:
+    for result in run_attacks(OFFICIAL_STUDY):
+        results.append(result)
         if result.group != group:
             group = result.group
             typer.echo(f"\n{group}")
@@ -122,8 +123,7 @@ def attack(
     passed = sum(result.passed for result in results)
     typer.echo(f"\n{passed} of {len(results)} attacks handled as expected.")
     if out and (out / "steward").is_dir():
-        text = json.dumps([result.as_dict() for result in results], indent=2)
-        (out / "steward" / "attack_report.json").write_text(text, encoding="utf-8")
+        save_report(results, out)
     if passed != len(results):
         raise typer.Exit(1)
 
@@ -147,17 +147,25 @@ def sample(
 def serve(
     out: Out = Path("out"),
     private: Private = Path("private"),
+    data: Annotated[
+        Path | None, typer.Option("--data", help="Lets the live screen run the pipeline.")
+    ] = None,
+    as_of: AsOf = None,
     host: str = "127.0.0.1",
     port: int = 8000,
 ) -> None:
-    """Start the API and the demo screen."""
+    """Start the API and the live screen."""
     import uvicorn
 
     from clinical_platform.api.app import create_app
 
-    typer.echo(f"Demo screen: http://{host}:{port}   API docs: http://{host}:{port}/docs")
+    options = pipeline.RunOptions(data, out, private, _day(as_of)) if data else None
+    if options and not (out / "research").is_dir():
+        typer.echo("No results yet, so the pipeline runs once first.")
+        pipeline.run(options)
+    typer.echo(f"Live screen: http://{host}:{port}   API docs: http://{host}:{port}/docs")
     uvicorn.run(
-        create_app(out, private, load_study(OFFICIAL_STUDY)),
+        create_app(out, private, OFFICIAL_STUDY, options),
         host=host,
         port=port,
         log_level="warning",

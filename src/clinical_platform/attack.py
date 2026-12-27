@@ -5,8 +5,9 @@ case checks what happened to its own row or patient.
 """
 
 import csv
+import json
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
@@ -61,16 +62,21 @@ _Check = Callable[[_Outcome], str]
 _Case = tuple[str, str, _Check]
 
 
-def run_attacks(study_path: Path) -> list[CaseResult]:
+def save_report(results: list[CaseResult], out_dir: Path) -> None:
+    """Keep the results next to the quality report, for the results page."""
+    text = json.dumps([result.as_dict() for result in results], indent=2)
+    (out_dir / "steward" / "attack_report.json").write_text(text, encoding="utf-8")
+
+
+def run_attacks(study_path: Path) -> Iterator[CaseResult]:
+    """Yield each result as soon as it is known."""
     study = load_study(study_path)
     with tempfile.TemporaryDirectory(prefix="clinical-attack-") as folder:
         work = Path(folder)
-        return [
-            *_bad_rows(work / "rows", study),
-            *_bad_queries(work / "rows", study),
-            *_bad_study_files(work),
-            *_bad_folders(work / "folders"),
-        ]
+        yield from _bad_rows(work / "rows", study)
+        yield from _bad_queries(work / "rows", study)
+        yield from _bad_study_files(work)
+        yield from _bad_folders(work / "folders")
 
 
 def _bad_rows(work: Path, study: Study) -> list[CaseResult]:
@@ -309,7 +315,7 @@ def _bad_study_files(work: Path) -> list[CaseResult]:
     return results
 
 
-def _bad_folders(work: Path) -> list[CaseResult]:
+def _bad_folders(work: Path) -> Iterator[CaseResult]:
     def missing_file(data: Path) -> None:
         (data / "medications.csv").unlink()
 
@@ -331,7 +337,6 @@ def _bad_folders(work: Path) -> list[CaseResult]:
         ("observations.csv without its VALUE column", missing_column, "LayoutError"),
         ("Patient name hidden in a diagnosis name", name_in_description, "LeakError"),
     ]
-    results = []
     for number, (attack, damage, error) in enumerate(attacks):
         sample = Sample(seed=number)
         # One diagnosis per name, so the planted name becomes the published wording.
@@ -344,8 +349,7 @@ def _bad_folders(work: Path) -> list[CaseResult]:
         actual = _refusal(lambda options=options: run(options))  # type: ignore[misc]
         left = "nothing published" if not (folder / "out").exists() else "output left behind"
         expected = f"refused: {error}, nothing published"
-        results.append(CaseResult("Bad folders", attack, expected, f"{actual}, {left}"))
-    return results
+        yield CaseResult("Bad folders", attack, expected, f"{actual}, {left}")
 
 
 def _refusal(action: Callable[[], object]) -> str:
