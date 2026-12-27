@@ -8,18 +8,23 @@ from collections.abc import Mapping
 from datetime import date, timedelta
 from pathlib import Path
 
+
+def _columns(text: str) -> list[str]:
+    return text.split(",")
+
+
 HEADERS = {
-    "patients": (
+    "patients": _columns(
         "Id,BIRTHDATE,DEATHDATE,SSN,DRIVERS,PASSPORT,PREFIX,FIRST,LAST,SUFFIX,MAIDEN,MARITAL,RACE,"
         "ETHNICITY,GENDER,BIRTHPLACE,ADDRESS,CITY,STATE,COUNTY,ZIP,LAT,LON,HEALTHCARE_EXPENSES,"
         "HEALTHCARE_COVERAGE"
-    ).split(","),
-    "conditions": "START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION".split(","),
-    "medications": (
+    ),
+    "conditions": _columns("START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION"),
+    "medications": _columns(
         "START,STOP,PATIENT,PAYER,ENCOUNTER,CODE,DESCRIPTION,BASE_COST,PAYER_COVERAGE,DISPENSES,"
         "TOTALCOST,REASONCODE,REASONDESCRIPTION"
-    ).split(","),
-    "observations": "DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE".split(","),
+    ),
+    "observations": _columns("DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE"),
 }
 
 DIABETES = {"CODE": "44054006", "DESCRIPTION": "Diabetes"}

@@ -106,7 +106,7 @@ def _matching(con: duckdb.DuckDBPyConnection, criterion: Criterion) -> Cohort:
 
 
 def _events(con: duckdb.DuckDBPyConnection, event: Condition | Drug | Lab) -> Sql:
-    """Every matching event with one shared shape: patient, day, age, and a result if it is a lab."""
+    """Every matching event with one shared shape: patient, day, age and, for labs, a result."""
     if isinstance(event, Condition):
         return (
             """SELECT patient_id, start_date AS day, age_years, NULL AS number, NULL AS words

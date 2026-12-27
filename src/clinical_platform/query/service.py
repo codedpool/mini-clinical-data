@@ -69,12 +69,14 @@ class QueryService:
         """What can be asked about. Leaves out anything fewer than 10 patients have."""
         queries = {
             "conditions": """SELECT code, any_value(name) AS name, NULL AS unit
-                FROM condition GROUP BY code HAVING count(DISTINCT patient_id) >= ? ORDER BY name""",
+                FROM condition GROUP BY code
+                HAVING count(DISTINCT patient_id) >= ? ORDER BY name""",
             "drugs": """SELECT ingredient AS code, ingredient AS name, NULL AS unit
                 FROM (SELECT patient_id, unnest(ingredients) AS ingredient FROM medication)
                 GROUP BY ingredient HAVING count(DISTINCT patient_id) >= ? ORDER BY name""",
             "labs": """SELECT code, min(name) AS name, any_value(unit) AS unit
-                FROM observation GROUP BY code HAVING count(DISTINCT patient_id) >= ? ORDER BY name""",
+                FROM observation GROUP BY code
+                HAVING count(DISTINCT patient_id) >= ? ORDER BY name""",
         }
         with self._lock:
             return {

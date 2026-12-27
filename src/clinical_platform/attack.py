@@ -160,7 +160,11 @@ def _record_cases(sample: Sample) -> list[_Case]:
         return f"{outcome.rule('medications', unknown)}, {found}"
 
     return [
-        ("Diagnosis on 30 February", "impossible_date", lambda o: o.rule("conditions", no_such_day)),
+        (
+            "Diagnosis on 30 February",
+            "impossible_date",
+            lambda o: o.rule("conditions", no_such_day),
+        ),
         ("Lab result before birth", "before_birth", lambda o: o.rule("observations", before_birth)),
         (
             "Diagnosis for a patient born in 2093",
@@ -276,7 +280,7 @@ def _only_exactly_threshold() -> list[dict[str, object]]:
 def _bad_study_files(work: Path) -> list[CaseResult]:
     texts = {
         "SQL typed into a study's diagnosis code": (
-            "title: x\nall_of: [{condition: {codes: [\"1'; DROP TABLE patient; --\"]}}]"
+            'title: x\nall_of: [{condition: {codes: ["1\'; DROP TABLE patient; --"]}}]'
         ),
         "Study asking for a list of patient IDs": (
             "title: x\nshow: patient_id\nall_of: [{condition: {codes: ['44054006']}}]"
