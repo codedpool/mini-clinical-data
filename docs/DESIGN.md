@@ -46,4 +46,6 @@ only look like security. No AI model runs in the pipeline: the same input must g
 
 **AI log, in short.** An AI assistant profiled the data, drafted the plan and wrote most of the code
 and tests. It first missed the total protein error, planned a log that would have linked made-up IDs
-to raw rows, and crashed on a folder with no patients. Details are in [AI_LOG.md](AI_LOG.md).
+to raw rows, and wrote a leak scan that skipped folders with lower-case headers. All three were
+fixed. We rejected converting units by their labels alone, removing repeats by patient, time and
+code, and using an AI model inside the pipeline. The full list is in [AI_LOG.md](AI_LOG.md).

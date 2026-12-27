@@ -10,14 +10,14 @@ the `private` folder off screen.
 | 0:15 | Press "Run the pipeline" | This is the real run, not a recording. Red means a name is still attached. |
 | 0:30 | Bad rows drop into the dish | Every row is kept, or removed with a reason. Two protein tests had their units swapped, and we caught it by checking the values. |
 | 0:45 | The label changes and the ring scans | Names become codes and dates move. If one real name is found in the output, nothing is published. |
-| 1:00 | The crowd narrows to 66 | 66 patients. |
+| 1:00 | The tube pours out one dot per patient | Anyone who does not match goes back in. 66 patients are left. |
 | 1:10 | Press "Attack it" | 28 attacks: wrong units, 30 February, an unknown patient, a name hidden in a text field. Red ones bounce off. |
-| 1:45 | Press "Try to cheat" | Each answer is safe alone. Subtracting them would expose a handful of people, so the lights go out. |
+| 1:45 | Press "Try to cheat" | Each answer is safe alone. Subtracting them would expose a handful of people, so the second is refused and the tube locks. |
 | 2:10 | Terminal: `uv run clinical verify --data <folder>` | A second program that shares no code finds the same 66 people. |
 | 2:35 | `/results` | Every rule, how many rows it touched, and why. |
 | 2:50 | Closing | Limits: three or more queries can still combine. Next steps are query budgets and random noise. |
 
-The run takes about 40 seconds on screen. The timeline at the bottom shows the pipeline's own times.
+The run takes about 45 seconds on screen. The timeline at the bottom shows the pipeline's own times.
 
 ## Final call practice
 

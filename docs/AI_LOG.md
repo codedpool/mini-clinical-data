@@ -15,7 +15,9 @@ is responsible for the result.
 | It wrote SQL that this DuckDB version does not support, twice | Running it | Rewritten |
 | Its leak scan reported a leaked patient ID under the wrong name | The test that plants leaks on purpose | Fixed |
 | Log entries called privacy changes "repaired" | Looking at the demo screen | Renamed to "changed" |
-| The public quality page said that 9 patients share a rare race, although counts under 10 are never released | Reading the finished page | Rule counts of 1 to 9 now say "Fewer than 10" everywhere except the data owner's own file, with a test |
+| The quality page, the terminal and one document showed exactly how many patients share a rare race: a count under 10 | Reading the finished page, then searching for the same number elsewhere | Rule counts of 1 to 9 are hidden everywhere except the data owner's own file, with a test |
+| One blank `TYPE` cell on an unlisted test stopped the whole run | Feeding it folders of random mess and comparing with the independent answer | Fixed. A small version of that check now runs with the tests |
+| The leak scan skipped names and IDs if a folder's column headers were in lower case, and names in scripts such as Hindi | The same random folders, then reading the scan again | Fixed, with a test |
 | The memory of released counts started again whenever the pipeline ran on a later day | Review of what identifies a dataset | It now depends only on the files and the rules |
 
 ## What was rejected
