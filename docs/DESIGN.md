@@ -44,8 +44,7 @@ with a mathematical guarantee.
 Costs, cities and postcodes narrow people down. There is no sign-in, because a demo account would
 only look like security. No AI model runs in the pipeline: the same input must give the same answer.
 
-**AI log, in short.** An AI assistant profiled the data, drafted the plan and wrote most of the code
-and tests. It first missed the total protein error, planned a log that would have linked made-up IDs
-to raw rows, and wrote a leak scan that skipped folders with lower-case headers. All three were
-fixed. We rejected converting units by their labels alone, removing repeats by patient, time and
-code, and using an AI model inside the pipeline. The full list is in [AI_LOG.md](AI_LOG.md).
+**AI log, in short.** I used AI to profile the data, draft the plan and write code, tests and
+documents. It first missed the total protein error and planned a log that would have linked made-up
+IDs to raw rows; both were fixed. I had the demo screen redone. Converting units by label alone and
+using an AI model inside the pipeline were rejected. More in [AI_LOG.md](AI_LOG.md).
