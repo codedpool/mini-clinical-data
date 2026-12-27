@@ -6,6 +6,7 @@ from pathlib import Path
 import duckdb
 
 from clinical_platform.errors import LayoutError
+from clinical_platform.progress import Progress
 
 REQUIRED_COLUMNS: dict[str, tuple[str, ...]] = {
     "patients": (
@@ -48,11 +49,18 @@ def check_layout(data_dir: Path) -> dict[str, list[str]]:
     return headers
 
 
-def load(con: duckdb.DuckDBPyConnection, data_dir: Path) -> dict[str, int]:
+def load(
+    con: duckdb.DuckDBPyConnection, data_dir: Path, progress: Progress | None = None
+) -> dict[str, int]:
     """Load every file and return how many data rows each one holds, malformed rows included."""
     headers = check_layout(data_dir)
     con.execute("CREATE TABLE malformed (file VARCHAR, line BIGINT)")
-    return {name: _load_file(con, name, data_dir, header) for name, header in headers.items()}
+    rows_read = {}
+    for name, header in headers.items():
+        rows_read[name] = _load_file(con, name, data_dir, header)
+        if progress:
+            progress.finished("read", {name: rows_read[name]})
+    return rows_read
 
 
 def _read_header(path: Path) -> list[str]:
