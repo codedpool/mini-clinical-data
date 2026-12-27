@@ -19,9 +19,12 @@ const WHITE = new THREE.Color("#ffffff");
 const LIT = new THREE.Color("#5136a8");
 const LIT_DARK = new THREE.Color("#8f79ea");
 const UNLIT = new THREE.Color("#a898ea");
-const FADED = new THREE.Color("#dcd5f3");
-const FADED_DARK = new THREE.Color("#2a2150");
 const BLOOD = new THREE.Color("#a3203f");
+const REFUSED = new THREE.Color("#c22a4e");
+const REFUSED_DARK = new THREE.Color("#ff6f8f");
+const CAP = new THREE.Color("#9a86e6");
+const GLASS = new THREE.Color("#7c6cc0");
+const GLASS_DARK = new THREE.Color("#cbbdff");
 
 export default function Scene({ simulation }: { simulation: Simulation }) {
   return (
@@ -121,12 +124,13 @@ function Tube({ simulation }: { simulation: Simulation }) {
     all.current?.position.setX(simulation.tubeX);
     // A gentle wobble while it spins, like a tube in a centrifuge.
     all.current?.rotation.set(
-      Math.sin(time * 3.1) * tilt * 0.35, 0, Math.cos(time * 3.1) * tilt * 0.45,
+      Math.sin(time * 3.1) * tilt * 0.35, 0, simulation.lean + Math.cos(time * 3.1) * tilt * 0.45,
     );
     if (cap.current) {
       cap.current.position.y = TUBE.top + 0.02 + simulation.cap * 3.5;
       cap.current.rotation.y = simulation.cap * 5;
       cap.current.visible = simulation.cap < 0.98;
+      (cap.current.material as THREE.MeshPhysicalMaterial).color.copy(CAP).lerp(REFUSED, simulation.lock);
     }
     if (beam.current) {
       beam.current.visible = simulation.beam !== null;
@@ -140,6 +144,7 @@ function Tube({ simulation }: { simulation: Simulation }) {
       ring.scale.setScalar(0.2 + hit.age * 2.2);
       ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 1 - hit.age / 0.9;
     });
+    (rim.uniforms.color!.value as THREE.Color).copy(GLASS_DARK).lerp(GLASS, simulation.light);
     rim.uniforms.strength!.value = 0.35 + 0.65 * simulation.light + Math.min(0.3, speed / 60);
   });
 
@@ -156,6 +161,7 @@ function Tube({ simulation }: { simulation: Simulation }) {
         <meshPhysicalMaterial color="#9a86e6" roughness={0.42} clearcoat={0.5} clearcoatRoughness={0.4} />
       </mesh>
       <Label simulation={simulation} />
+      <Handle simulation={simulation} />
       <group ref={beam}>
         <mesh rotation-x={Math.PI / 2}>
           <torusGeometry args={[1.16, 0.022, 12, 96]} />
@@ -175,6 +181,39 @@ function Tube({ simulation }: { simulation: Simulation }) {
         ))}
       </group>
     </group>
+  );
+}
+
+/** An unseen shape around the tube that lets visitors grab it and swing it. */
+function Handle({ simulation }: { simulation: Simulation }) {
+  const start = useRef<{ x: number; last: number } | null>(null);
+  const { gl } = useThree();
+  const cursor = (name: string) => (gl.domElement.style.cursor = name);
+  const letGo = () => {
+    start.current = null;
+    simulation.hold(null);
+    cursor("");
+  };
+  return (
+    <mesh
+      visible={false}
+      onPointerOver={() => start.current ?? cursor("grab")}
+      onPointerOut={() => start.current ?? cursor("")}
+      onPointerDown={(event) => {
+        (event.target as Element).setPointerCapture(event.pointerId);
+        start.current = { x: event.clientX, last: event.clientX };
+        cursor("grabbing");
+      }}
+      onPointerMove={(event) => {
+        if (!start.current) return;
+        simulation.hold((start.current.x - event.clientX) * 0.004, event.clientX - start.current.last);
+        start.current.last = event.clientX;
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+    >
+      <cylinderGeometry args={[1.2, 1.2, 5.6, 12]} />
+    </mesh>
   );
 }
 
@@ -252,14 +291,14 @@ function Dots({ simulation }: { simulation: Simulation }) {
   const drops = useRef<THREE.InstancedMesh>(null);
   const group = useRef<THREE.Group>(null);
   const color = useMemo(() => new THREE.Color(), []);
-  const faded = useMemo(() => new THREE.Color(), []);
 
   useFrame(() => {
     const { light, tilt, time } = simulation;
     group.current?.position.setX(simulation.tubeX);
     group.current?.rotation.set(
-      Math.sin(time * 3.1) * tilt * 0.35, 0, Math.cos(time * 3.1) * tilt * 0.45,
+      Math.sin(time * 3.1) * tilt * 0.35, 0, simulation.lean + Math.cos(time * 3.1) * tilt * 0.45,
     );
+    const slope = Math.tan(simulation.slosh);
     const scan = simulation.beam === null ? null : beamHeight(simulation);
 
     draw(rows.current, simulation.rows, (mesh, row, i) => {
@@ -268,19 +307,23 @@ function Dots({ simulation }: { simulation: Simulation }) {
       const reach = insideRadius(row.y) * row.spread * mouth;
       const [cos, sin] = [Math.cos(row.angle), Math.sin(row.angle)];
       const stretch = 1 + Math.max(0, simulation.speed - 3) * reach * 0.55;
-      place(mesh, i, cos * reach, row.y, sin * reach, 0.036, stretch, cos, sin);
+      // The surface stays level while the glass leans.
+      const y = Math.min(TUBE.top - 0.05, row.y - cos * reach * slope * row.level);
+      place(mesh, i, cos * reach, row.wait > 0 || row.y > TUBE.top ? row.y : y, sin * reach, 0.036, stretch, cos, sin);
       color.copy(PALETTE[row.shade]![Math.round(row.clean * SHADES)]!);
       if (row.flash > 0) color.lerp(AMBER, Math.min(1, row.flash));
       if (scan !== null) color.lerp(WHITE, Math.max(0, 0.75 - Math.abs(row.y - scan) * 3));
       mesh.setColorAt(i, color);
     });
 
-    faded.copy(FADED_DARK).lerp(FADED, light);
     draw(people.current, simulation.people, (mesh, person, i) => {
-      const bob = person.lit ? Math.sin(time * 1.4 + person.x * 2) * 0.05 : 0;
-      place(mesh, i, person.x, person.y + bob, 0, person.size * (0.5 + 0.5 * person.strength));
-      color.copy(faded);
-      color.lerp(person.lit ? (light > 0.5 ? LIT : LIT_DARK) : UNLIT, person.strength);
+      const bob = person.lit || person.refused ? Math.sin(time * 1.4 + person.x * 2) * 0.05 : 0;
+      place(mesh, i, person.x, person.y + bob, 0, person.size);
+      if (person.refused) color.copy(REFUSED_DARK).lerp(REFUSED, light);
+      else if (person.lit) color.copy(LIT_DARK).lerp(LIT, light);
+      else color.copy(UNLIT);
+      // Answers glow when the lights go out.
+      color.multiplyScalar(1 + 5 * (1 - light));
       mesh.setColorAt(i, color);
     });
 
