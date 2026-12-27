@@ -1,24 +1,28 @@
 # Demo script (about 3 minutes)
 
-Before recording: run the pipeline and `clinical attack --out out` once, so that the demo screen has
-everything. Each new pipeline run clears the saved attack results, so keep `--out out` when you run the
-attacks on camera, and start `clinical serve` only after that. Keep the `private` folder off screen.
+Before recording, run `uv run clinical run --data <folder>` once, then
+`uv run clinical serve --data <folder>`, and open http://127.0.0.1:8000 in a full-screen browser. Keep
+the `private` folder off screen.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | The research question | Four files, 1.9 million rows, and one question that must be answered without exposing anyone. |
-| 0:20 | `uv run clinical run --data <folder>` | One command cleans the data, removes identities, scans for leaks and answers: 66 patients. |
-| 0:50 | The row table in the terminal | Every row is kept, or removed with a reason. If one goes missing, the run stops. |
-| 1:10 | `uv run clinical verify --data <folder>` | A second program that shares no code finds the same 66 people. |
-| 1:30 | `uv run clinical attack --out out` | 28 attacks: wrong units, 30 February, an unknown patient, a name hidden in a text field. |
-| 2:00 | Demo screen, then "Try to cheat" | Both counts would pass the under-10 rule. Subtracting them would expose a handful of people, so the second is refused. |
-| 2:30 | Data quality section | The source had two protein units swapped. Trusting the labels would have made the values wrong. |
+| 0:00 | The live screen, still | Four files, 1.9 million rows, and one question that must be answered without exposing anyone. |
+| 0:15 | Press "Run the pipeline" | This is the real run, not a recording. Red means a name is still attached. |
+| 0:30 | Bad rows drop into the dish | Every row is kept, or removed with a reason. Two protein tests had their units swapped, and we caught it by checking the values. |
+| 0:45 | The label changes and the ring scans | Names become codes and dates move. If one real name is found in the output, nothing is published. |
+| 1:00 | The crowd narrows to 66 | 66 patients. |
+| 1:10 | Press "Attack it" | 28 attacks: wrong units, 30 February, an unknown patient, a name hidden in a text field. Red ones bounce off. |
+| 1:45 | Press "Try to cheat" | Each answer is safe alone. Subtracting them would expose a handful of people, so the lights go out. |
+| 2:10 | Terminal: `uv run clinical verify --data <folder>` | A second program that shares no code finds the same 66 people. |
+| 2:35 | `/results` | Every rule, how many rows it touched, and why. |
 | 2:50 | Closing | Limits: three or more queries can still combine. Next steps are query budgets and random noise. |
+
+The run takes about 40 seconds on screen. The timeline at the bottom shows the pipeline's own times.
 
 ## Final call practice
 
 - **New question:** copy a file from `studies/examples`, change the codes, run `clinical ask`. Find
-  codes on the demo screen or at `/v1/catalog`.
+  codes under "Ask a question" on the live screen or at `/v1/catalog`.
 - **Small change:** likely ones are the minimum count (`MIN_COUNT` in `query/guard.py`), a new unit
   (`rules/labs.yaml`), a new drug code (`rules/drugs.csv`) or a new column (`sql/06_publish.sql`,
   then the column list in `tests/integration/test_pipeline.py`).
