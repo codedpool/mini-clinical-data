@@ -21,7 +21,9 @@ from clinical_platform.sample import Sample
 
 OFFICIAL_STUDY = Path(__file__).parents[2] / "studies" / "metformin_hba1c.yaml"
 
-app = typer.Typer(add_completion=False, no_args_is_help=True, pretty_exceptions_enable=False, help=__doc__)
+app = typer.Typer(
+    add_completion=False, no_args_is_help=True, pretty_exceptions_enable=False, help=__doc__
+)
 
 Data = Annotated[Path, typer.Option("--data", help="Folder with the four CSV files.")]
 Out = Annotated[Path, typer.Option("--out", help="Where the results go.")]
@@ -141,12 +143,35 @@ def sample(
     typer.echo(f"Made {patients} invented patients in {out}")
 
 
+@app.command()
+def serve(
+    out: Out = Path("out"),
+    private: Private = Path("private"),
+    host: str = "127.0.0.1",
+    port: int = 8000,
+) -> None:
+    """Start the API and the demo screen."""
+    import uvicorn
+
+    from clinical_platform.api.app import create_app
+
+    typer.echo(f"Demo screen: http://{host}:{port}   API docs: http://{host}:{port}/docs")
+    uvicorn.run(
+        create_app(out, private, load_study(OFFICIAL_STUDY)),
+        host=host,
+        port=port,
+        log_level="warning",
+    )
+
+
 def _day(value: datetime | None) -> date:
     return value.date() if value else date.today()
 
 
 def _print_report(report: QualityReport) -> None:
-    typer.echo(f"\n{'File':14}{'Read':>11}{'Kept':>11}{'Rejected':>10}{'Repeats':>9}{'Withheld':>10}")
+    typer.echo(
+        f"\n{'File':14}{'Read':>11}{'Kept':>11}{'Rejected':>10}{'Repeats':>9}{'Withheld':>10}"
+    )
     for f in report.files:
         typer.echo(
             f"{f.file:14}{f.read:>11,}{f.kept:>11,}{f.rejected:>10,}"
