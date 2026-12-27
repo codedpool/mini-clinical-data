@@ -15,6 +15,8 @@ is responsible for the result.
 | It wrote SQL that this DuckDB version does not support, twice | Running it | Rewritten |
 | Its leak scan reported a leaked patient ID under the wrong name | The test that plants leaks on purpose | Fixed |
 | Log entries called privacy changes "repaired" | Looking at the demo screen | Renamed to "changed" |
+| The public quality page said that 9 patients share a rare race, although counts under 10 are never released | Reading the finished page | Rule counts of 1 to 9 now say "Fewer than 10" everywhere except the data owner's own file, with a test |
+| The memory of released counts started again whenever the pipeline ran on a later day | Review of what identifies a dataset | It now depends only on the files and the rules |
 
 ## What was rejected
 
@@ -26,7 +28,8 @@ is responsible for the result.
 - **Removing repeats by patient, time and code.** One code is used for both the appearance and the
   odor of urine, so real results would have been lost.
 - **An AI model for cleaning or for writing queries.** Results must be repeatable and explainable.
-- **HTMX for the demo screen.** A few lines of plain JavaScript were enough.
+- **The first demo screen, in plain HTML and JavaScript.** It was replaced with React and Three.js,
+  driven by events from the real pipeline.
 
 ## How its work was checked
 
