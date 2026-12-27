@@ -5,11 +5,11 @@ const HEIGHT = 420;
 
 /** Evenly spaced places that fill the shape of a number, one for each dot. */
 export function numberShape(text: string, dots: number, box: Box): Place[] {
-  const filled = drawText(text);
+  const { filled, width } = drawText(text);
   let gap = 120;
   let points = pointsInside(filled, gap);
   while (points.length < dots && gap > 1.5) points = pointsInside(filled, (gap *= 0.985));
-  const scale = Math.min(box.width / WIDTH, box.height / HEIGHT);
+  const scale = Math.min(box.width / width, box.height / HEIGHT);
   const left = box.x + (box.width - WIDTH * scale) / 2;
   const top = box.y - (box.height - HEIGHT * scale) / 2;
   return Array.from({ length: dots }, (_, i) => {
@@ -18,7 +18,7 @@ export function numberShape(text: string, dots: number, box: Box): Place[] {
   });
 }
 
-function drawText(text: string): (x: number, y: number) => boolean {
+function drawText(text: string): { filled: (x: number, y: number) => boolean; width: number } {
   const sheet = document.createElement("canvas");
   sheet.width = WIDTH;
   sheet.height = HEIGHT;
@@ -32,7 +32,10 @@ function drawText(text: string): (x: number, y: number) => boolean {
   pen.textBaseline = "middle";
   pen.fillText(text, WIDTH / 2, HEIGHT / 2 + 15);
   const pixels = pen.getImageData(0, 0, WIDTH, HEIGHT).data;
-  return (x, y) => (pixels[(Math.floor(y) * WIDTH + Math.floor(x)) * 4 + 3] ?? 0) > 128;
+  return {
+    filled: (x, y) => (pixels[(Math.floor(y) * WIDTH + Math.floor(x)) * 4 + 3] ?? 0) > 128,
+    width: pen.measureText(text).width,
+  };
 }
 
 function pointsInside(filled: (x: number, y: number) => boolean, gap: number) {

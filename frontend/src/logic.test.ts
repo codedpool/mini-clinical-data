@@ -47,6 +47,42 @@ describe("the picture tells the truth", () => {
   });
 });
 
+describe("the tube", () => {
+  const places = (_: string, dots: number) => Array.from({ length: dots }, () => ({ x: 0, y: 0, size: 0.1 }));
+
+  it("takes back everyone who does not match", () => {
+    const simulation = new Simulation();
+    simulation.crowd(500);
+    run(simulation, 3);
+    simulation.keep(66);
+    run(simulation, 3);
+    expect(simulation.people.filter((person) => person.size > 0)).toHaveLength(66);
+  });
+
+  it("shows a refusal the same way however many people are in the data", () => {
+    const marks = [300, 3000].map((patients) => {
+      const simulation = new Simulation();
+      simulation.crowd(patients);
+      simulation.refuse(places);
+      simulation.slam();
+      run(simulation, 4);
+      expect([Math.round(simulation.cap), Math.round(simulation.lock)]).toEqual([0, 1]);
+      return simulation.people.filter((person) => person.size > 0).length;
+    });
+    expect(marks).toEqual([60, 60]);
+  });
+
+  it("leans while it is held and stands up again after", () => {
+    const simulation = new Simulation();
+    simulation.hold(0.5, 20);
+    run(simulation, 3);
+    expect(simulation.lean).toBeCloseTo(0.5, 1);
+    simulation.hold(null);
+    run(simulation, 6);
+    expect(Math.abs(simulation.lean)).toBeLessThan(0.1);
+  });
+});
+
 describe("messages and questions", () => {
   it("reads messages that arrive in pieces", async () => {
     const pieces = ['{"step":"do', 'ne"}\n{"step":"error","mess', 'age":"é"}\n'];
