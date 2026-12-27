@@ -59,12 +59,24 @@ def run(options: RunOptions) -> QualityReport:
         findings = leaks.scan(options.data_dir, building)
         if findings:
             raise LeakError("Leak scan failed, nothing was published: " + "; ".join(findings))
-        if options.out_dir.exists():
-            shutil.rmtree(options.out_dir)
-        building.rename(options.out_dir)
+        _swap_in(building, options.out_dir)
     finally:
         shutil.rmtree(building, ignore_errors=True)
     return report
+
+
+def _swap_in(building: Path, out_dir: Path) -> None:
+    """Replace the old results in one step, putting them back if that fails."""
+    previous = building.with_name(building.name + "-previous")
+    try:
+        if out_dir.exists():
+            out_dir.rename(previous)
+        building.rename(out_dir)
+    except OSError:
+        if previous.exists() and not out_dir.exists():
+            previous.rename(out_dir)
+        raise PlatformError(f"Could not replace {out_dir}. Is `clinical serve` using it?") from None
+    shutil.rmtree(previous, ignore_errors=True)
 
 
 def _refuse_foreign_folder(out_dir: Path) -> None:
