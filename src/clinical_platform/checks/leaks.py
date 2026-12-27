@@ -47,7 +47,7 @@ def _private_values(data_dir: Path) -> dict[Words, str]:
     def add(kind: str, value: str | None) -> None:
         words = tuple(_WORD.findall((value or "").lower()))
         if len(words) > 1 or (words and _distinctive(words[0])):
-            private[words] = kind
+            private.setdefault(words, kind)
 
     path = data_dir / "patients.csv"
     with path.open(encoding="utf-8-sig", errors="replace", newline="") as file:
