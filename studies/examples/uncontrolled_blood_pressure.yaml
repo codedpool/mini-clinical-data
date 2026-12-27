@@ -1,0 +1,8 @@
+title: Women with hypertension whose latest systolic blood pressure is 140 or more
+all_of:
+  - label: Hypertension
+    condition: {codes: ["59621000"]}
+  - label: Female
+    person: {sex: F}
+  - label: Latest systolic pressure 140 or more
+    lab: {code: "8480-6", unit: "mm[Hg]", at_least: 140, pick: last}

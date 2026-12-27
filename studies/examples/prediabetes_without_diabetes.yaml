@@ -1,0 +1,7 @@
+title: Patients with prediabetes who were never diagnosed with type 2 diabetes
+all_of:
+  - label: Prediabetes
+    condition: {codes: ["15777000"]}
+none_of:
+  - label: type 2 diabetes
+    condition: {codes: ["44054006"]}

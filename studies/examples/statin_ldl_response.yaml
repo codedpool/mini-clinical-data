@@ -1,0 +1,9 @@
+title: Patients who started simvastatin at 50 or over and had LDL under 100 within a year
+start_event:
+  drug: {ingredient: simvastatin}
+all_of:
+  - label: LDL below 100 mg/dL within a year of starting
+    lab: {code: "18262-6", unit: mg/dL, below: 100}
+    when: after
+    within_days: 365
+age_at_start: {min: 50}
