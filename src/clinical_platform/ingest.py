@@ -35,7 +35,7 @@ def check_layout(data_dir: Path) -> dict[str, list[str]]:
         if not path.is_file():
             problems.append(f"{path.name} is missing")
             continue
-        header = _read_header(path)
+        header = read_header(path)
         found = {column.upper() for column in header}
         if not header:
             problems.append(f"{path.name} is empty")
@@ -63,7 +63,7 @@ def load(
     return rows_read
 
 
-def _read_header(path: Path) -> list[str]:
+def read_header(path: Path) -> list[str]:
     with path.open(encoding="utf-8-sig", errors="replace", newline="") as file:
         return [column.strip() for column in next(csv.reader(file), [])]
 

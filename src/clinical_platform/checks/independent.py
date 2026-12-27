@@ -36,7 +36,7 @@ def answer(data_dir: Path, as_of: date) -> IndependentAnswer:
             encoding="utf-8-sig", errors="replace", newline=""
         ) as file:
             reader = csv.reader(file)
-            header = [column.strip() for column in next(reader)]
+            header = [column.strip().upper() for column in next(reader)]
             for values in reader:
                 if not values:
                     continue
@@ -48,10 +48,10 @@ def answer(data_dir: Path, as_of: date) -> IndependentAnswer:
     conflicting = set()
     for row in rows("patients"):
         born = _day(row["BIRTHDATE"], as_of)
-        if row["Id"] in births and births[row["Id"]] != born:
-            conflicting.add(row["Id"])
-        if row["Id"] and born:
-            births[row["Id"]] = born
+        if row["ID"] in births and births[row["ID"]] != born:
+            conflicting.add(row["ID"])
+        if row["ID"] and born:
+            births[row["ID"]] = born
     for patient in conflicting:
         del births[patient]
 
@@ -65,12 +65,19 @@ def answer(data_dir: Path, as_of: date) -> IndependentAnswer:
         if row["CODE"] == DIABETES and known_day(row["PATIENT"], row["START"])
     }
 
-    first_metformin: dict[str, date] = {}
+    # A row is metformin if it says so, or if its code says so on another row.
+    metformin_codes = set()
+    first_by_code: dict[tuple[str, str], date] = {}
     for row in rows("medications"):
+        patient, code = row["PATIENT"], row["CODE"]
         if "metformin" in row["DESCRIPTION"].lower():
-            patient, day = row["PATIENT"], known_day(row["PATIENT"], row["START"])
-            if day:
-                first_metformin[patient] = min(day, first_metformin.get(patient, day))
+            metformin_codes.add(code)
+        if code and (day := known_day(patient, row["START"])):
+            first_by_code[patient, code] = min(day, first_by_code.get((patient, code), day))
+    first_metformin: dict[str, date] = {}
+    for (patient, code), day in first_by_code.items():
+        if code in metformin_codes:
+            first_metformin[patient] = min(day, first_metformin.get(patient, day))
 
     adults = {p for p, day in first_metformin.items() if _age(births[p], day) >= ADULT}
 
@@ -101,10 +108,10 @@ def _age(born: date, day: date) -> int:
 
 
 def _percent(value: str, unit: str) -> float | None:
-    try:
-        number = float(value)
-    except ValueError:
+    if not re.fullmatch(r"[+-]?[0-9]+(\.[0-9]+)?(e[+-]?[0-9]+)?", value.lower()):
         return None
-    if unit.lower() == "mmol/mol" and 15 <= number <= 200:
+    number = float(value)
+    unit = unit.lower()
+    if unit == "mmol/mol" and 15 <= number <= 200:
         return round(0.09148 * number + 2.152, 4)
     return number if unit in ("%", "percent") and 2 <= number <= 20 else None

@@ -4,6 +4,9 @@ Values are split into words, and an output fails if it contains the same words i
 whatever the punctuation or capitals. So `123-45-6789`, `123 45 6789` and a name inside a sentence
 are all caught.
 
+ID columns are searched only for values with a digit in them, because people also type things like
+"not available" there.
+
 Limit: an ordinary single word such as the surname "Long" is only searched for together with the
 first name. Alone it would match harmless text like "long acting".
 """
@@ -15,11 +18,13 @@ from pathlib import Path
 
 import duckdb
 
+from clinical_platform.ingest import read_header
+
 Words = tuple[str, ...]
 
-_WORD = re.compile(r"[a-z0-9]+")
+_WORD = re.compile(r"[^\W_]+")  # letters and digits of any script
 _MIN_DIGITS_ALONE = 8
-_ID_COLUMNS = ("Id", "SSN", "DRIVERS", "PASSPORT", "ADDRESS")
+_ID_COLUMNS = ("ID", "SSN", "DRIVERS", "PASSPORT", "ADDRESS")
 _EVENT_ID_COLUMNS = {
     "conditions": ("PATIENT", "ENCOUNTER"),
     "medications": ("PATIENT", "ENCOUNTER", "PAYER"),
@@ -49,14 +54,18 @@ def _private_values(data_dir: Path) -> dict[Words, str]:
         if len(words) > 1 or (words and _distinctive(words[0])):
             private.setdefault(words, kind)
 
+    def add_id(kind: str, value: str | None) -> None:
+        if any(character.isdigit() for character in value or ""):
+            add(kind, value)
+
     path = data_dir / "patients.csv"
     with path.open(encoding="utf-8-sig", errors="replace", newline="") as file:
         reader = csv.DictReader(file)
-        reader.fieldnames = [name.strip() for name in reader.fieldnames or []]
+        reader.fieldnames = [name.strip().upper() for name in reader.fieldnames or []]
         for row in reader:
             for column in _ID_COLUMNS:
-                add(column, row.get(column))
-            first, last, maiden = (row.get(c) or "" for c in ("FIRST", "LAST", "MAIDEN"))
+                add_id(column, row[column])
+            first, last, maiden = (row[c] or "" for c in ("FIRST", "LAST", "MAIDEN"))
             for surname in filter(None, (last, maiden)):
                 add("name", surname)
                 if first:
@@ -66,11 +75,15 @@ def _private_values(data_dir: Path) -> dict[Words, str]:
 
     with duckdb.connect() as con:
         for name, columns in _EVENT_ID_COLUMNS.items():
+            path = data_dir / f"{name}.csv"
+            header = [column.upper() for column in read_header(path)]
+            names = ", ".join(f"'c{i}'" for i in range(len(header)))
             for column in columns:
-                query = f"""SELECT DISTINCT "{column}" FROM read_csv(?, all_varchar = true,
-                    header = true, delim = ',', quote = '"', ignore_errors = true)"""  # noqa: S608
-                for (value,) in con.execute(query, [str(data_dir / f"{name}.csv")]).fetchall():
-                    add(column, value)
+                query = f"""SELECT DISTINCT c{header.index(column)} FROM read_csv(?,
+                    names = [{names}], all_varchar = true, header = true, delim = ',',
+                    quote = '"', escape = '"', ignore_errors = true)"""  # noqa: S608
+                for (value,) in con.execute(query, [str(path)]).fetchall():
+                    add_id(column, value)
     return private
 
 

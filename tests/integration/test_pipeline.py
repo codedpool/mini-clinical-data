@@ -78,7 +78,7 @@ def test_leak_scan_really_finds_leaks(finished: Finished, tmp_path: Path) -> Non
     assert findings == [
         "note.txt contains a raw SSN",
         "note.txt contains a raw name",
-        "x.duckdb:t.who contains a raw Id",
+        "x.duckdb:t.who contains a raw ID",
     ]
 
 
