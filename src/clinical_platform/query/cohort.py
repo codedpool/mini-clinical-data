@@ -51,7 +51,7 @@ def find_steps(con: duckdb.DuckDBPyConnection, study: Study) -> list[Step]:
 
     _load_start(con, study)
     if study.start_event:
-        narrow(f"Had start event: {describe(study.start_event)}", _started(con))
+        narrow(_start_label(study.start_event), _started(con))
     for criterion in study.all_of:
         narrow(_label(criterion), _matching(con, criterion))
     if study.any_of:
@@ -165,6 +165,10 @@ def _person(person: Person) -> Sql:
 
 def _ids(con: duckdb.DuckDBPyConnection, sql: Sql) -> Cohort:
     return frozenset(patient_id for (patient_id,) in con.execute(*sql).fetchall())
+
+
+def _start_label(start: StartEvent) -> str:
+    return f"{'Started' if start.drug else 'Had'} {describe(start)}"
 
 
 def _label(criterion: Criterion) -> str:
