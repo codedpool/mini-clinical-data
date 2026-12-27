@@ -60,9 +60,7 @@ def _read_header(path: Path) -> list[str]:
         return [column.strip() for column in next(csv.reader(file), [])]
 
 
-def _load_file(
-    con: duckdb.DuckDBPyConnection, name: str, data_dir: Path, header: list[str]
-) -> int:
+def _load_file(con: duckdb.DuckDBPyConnection, name: str, data_dir: Path, header: list[str]) -> int:
     # Columns are read by position under neutral names, so no text from a file becomes SQL.
     position = {column.upper(): i for i, column in enumerate(header)}
     all_columns = ", ".join(f"'c{i}': 'VARCHAR'" for i in range(len(header)))
@@ -71,7 +69,9 @@ def _load_file(
         for column in REQUIRED_COLUMNS[name]
     )
     # Exact repeats must match on every column, including ones we do not otherwise use.
-    unused = [i for c, i in position.items() if c not in {r.upper() for r in REQUIRED_COLUMNS[name]}]
+    unused = [
+        i for c, i in position.items() if c not in {r.upper() for r in REQUIRED_COLUMNS[name]}
+    ]
     others = ", ".join(f"c{i}" for i in unused) or "NULL"
     con.execute(
         f"""
