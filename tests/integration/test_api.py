@@ -4,14 +4,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from clinical_platform.api.app import create_app
+from clinical_platform.cli import OFFICIAL_STUDY
 from clinical_platform.query.service import REFUSAL, QueryService
 from clinical_platform.query.spec import Study
 from conftest import Finished
 
 
 @pytest.fixture
-def client(finished: Finished, study: Study, tmp_path: Path) -> TestClient:
-    return TestClient(create_app(finished.options.out_dir, tmp_path / "private", study))
+def client(finished: Finished, tmp_path: Path) -> TestClient:
+    return TestClient(create_app(finished.options.out_dir, tmp_path / "private", OFFICIAL_STUDY))
 
 
 def test_gives_the_same_answer_as_the_command_line(
@@ -53,7 +54,7 @@ def test_limits_in_the_wrong_unit_are_refused(client: TestClient) -> None:
 
 
 def test_no_page_shows_an_individual(client: TestClient) -> None:
-    for path in ("/", "/v1/catalog", "/v1/quality", "/health", "/openapi.json"):
+    for path in ("/", "/results", "/v1/catalog", "/v1/quality", "/health", "/openapi.json"):
         reply = client.get(path)
         assert reply.status_code == 200
         assert "PT-" not in reply.text
