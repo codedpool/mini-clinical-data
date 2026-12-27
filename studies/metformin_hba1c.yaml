@@ -1,0 +1,14 @@
+title: Adults with type 2 diabetes whose HbA1c was above 5.7% after starting metformin
+
+start_event:
+  drug: {ingredient: metformin}
+  pick: first
+
+all_of:
+  - label: Type 2 diabetes, diagnosed at any time
+    condition: {codes: ["44054006"]}
+  - label: HbA1c above 5.7% on a later day than the first metformin
+    lab: {code: "4548-4", unit: "%", above: 5.7}
+    when: after
+
+age_at_start: {min: 18}
