@@ -7,7 +7,9 @@ SELECT
     nullif(lower(r.UNITS), 'null') AS unit_key,
     r.UNITS AS unit_text,
     coalesce(s.unit, r.UNITS) AS label,
-    t.code IS NOT NULL OR lower(r.TYPE) = 'numeric' AS is_numeric
+    -- With no type given, a result that has a unit is a measurement.
+    t.code IS NOT NULL
+        OR coalesce(lower(r.TYPE) = 'numeric', nullif(lower(r.UNITS), 'null') IS NOT NULL) AS is_numeric
 FROM raw_observations r
 JOIN event_verdict v ON v.file = 'observations' AND v.line = r.line AND v.reject_rule IS NULL
 LEFT JOIN unit_spelling s ON s.spelling = lower(r.UNITS)
