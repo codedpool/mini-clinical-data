@@ -1,7 +1,15 @@
+![A sealed tube of anonymous records beside the number 66, spelled out in 66 dots, one for each patient](docs/banner.png)
+
 # Mini Clinical Data Platform
 
 Turns four raw patient CSV files into one clean, private dataset, and answers questions about it
 with counts only. Built for Dumroo Hackathon 2026, Problem 3.
+
+## Watch the demo
+
+Two and a half minutes: the problem first, then the platform running on the full dataset.
+
+https://github.com/user-attachments/assets/8726e480-d90a-4dfd-9a2a-aad93c09a584
 
 ## Run it
 
