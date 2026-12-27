@@ -16,10 +16,11 @@ from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import StreamingResponse
 
 from clinical_platform import pipeline
-from clinical_platform.api.desk import Desk
+from clinical_platform.api.desk import Desk, shareable
 from clinical_platform.attack import run_attacks, save_report
 from clinical_platform.errors import PlatformError
 from clinical_platform.ingest import REQUIRED_COLUMNS
+from clinical_platform.progress import Event
 
 Message = dict[str, Any]
 Send = Callable[[Message], None]
@@ -37,6 +38,18 @@ def live_routes(desk: Desk, study_path: Path, options: pipeline.RunOptions | Non
             raise HTTPException(409, "Something is already running. Wait for it to finish.")
         return StreamingResponse(_stream(work, busy), media_type="application/x-ndjson")
 
+    @router.get("/facts")
+    def facts() -> Message:
+        """Everything the screen needs to open."""
+        return {
+            "can_run": options is not None,
+            "official": desk.official.model_dump(exclude_none=True),
+            "answer": desk.official_answer.model_dump(),
+            "quality": desk.quality(),
+            "attacks": desk.report("attack_report"),
+            "catalog": desk.catalog,
+        }
+
     @router.post("/run")
     def run(x_sender: Annotated[str | None, Header()] = None) -> StreamingResponse:
         if options is None:
@@ -44,7 +57,7 @@ def live_routes(desk: Desk, study_path: Path, options: pipeline.RunOptions | Non
 
         def work(send: Send) -> None:
             send({"step": "start", "counts": _approximate_rows(options.data_dir)})
-            pipeline.run(options, lambda event: send(asdict(event)), desk.let_go())
+            pipeline.run(options, lambda event: send(_message(event)), desk.let_go())
             send({"step": "answer", "reply": desk.official_answer.model_dump()})
 
         return start(work, x_sender)
@@ -82,6 +95,13 @@ def _stream(work: Callable[[Send], None], busy: threading.Lock) -> Iterator[str]
     threading.Thread(target=background, daemon=True).start()
     while (message := messages.get()) is not None:
         yield json.dumps(message) + "\n"
+
+
+def _message(event: Event) -> Message:
+    message = asdict(event)
+    if event.step == "clean":
+        message["counts"] = {rule: shareable(rows) for rule, rows in event.counts.items()}
+    return message
 
 
 def _approximate_rows(data_dir: Path) -> dict[str, int]:

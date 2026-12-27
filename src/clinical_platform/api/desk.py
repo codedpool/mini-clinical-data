@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from clinical_platform.pipeline import MIN_GROUP
 from clinical_platform.query.service import Answer, QueryService
 from clinical_platform.query.spec import Study
 
@@ -46,6 +47,14 @@ class Desk:
         with self._lock:
             return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
+    def quality(self) -> Any:
+        """The quality report as everyone may see it. The data owner's file keeps every number."""
+        report = self.report("quality_report")
+        for rule in report["rules"] if report else []:
+            rule["rows"] = shareable(rule["rows"])
+            del rule["rows_by_file"]
+        return report
+
     @contextmanager
     def let_go(self) -> Iterator[None]:
         """Close the data while it is replaced. Questions asked meanwhile simply wait."""
@@ -61,6 +70,11 @@ class Desk:
         # Answered before anyone can ask anything else, so no later question can block it.
         self.official_answer = _reply(self._service.count(self.official))
         self.catalog = self._service.catalog()
+
+
+def shareable(rows: int) -> int | None:
+    """Hide 1 to 9, because some rules count the very patients who share a rare trait."""
+    return None if 0 < rows < MIN_GROUP else rows
 
 
 def _reply(answer: Answer) -> CountReply:

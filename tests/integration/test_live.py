@@ -1,5 +1,6 @@
 import csv
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,24 @@ def test_live_messages_hold_nothing_private(done: Finished) -> None:
             assert row["LAST"].lower() not in text
 
 
+def test_small_rule_counts_are_hidden_from_everyone_but_the_data_owner(tmp_path: Path) -> None:
+    sample = Sample(seed=4)
+    sample.add_people(60)
+    sample.patient(date(1970, 5, 17), RACE="rare")
+    browser = client(run_sample(sample, tmp_path))
+    text = browser.post("/live/run", headers=SENDER).text
+    cleaned = [m["counts"] for m in map(json.loads, text.splitlines()) if m["step"] == "clean"]
+    assert cleaned[-1]["rare_race_grouped"] is None
+    for quality in (
+        browser.get("/v1/quality").json(),
+        browser.get("/live/facts").json()["quality"],
+    ):
+        shown = {rule["name"]: rule["rows"] for rule in quality["rules"]}
+        assert shown["rare_race_grouped"] is None
+        assert shown["impossible_date"] == 0
+        assert "rows_by_file" not in quality["rules"][0]
+
+
 def test_attacks_stream_and_are_saved(done: Finished) -> None:
     browser = client(done, can_run=False)
     messages = [
@@ -60,7 +79,8 @@ def test_attacks_stream_and_are_saved(done: Finished) -> None:
     attacks = [message for message in messages if message["step"] == "attack"]
     assert attacks
     assert all(attack["passed"] for attack in attacks)
-    assert attacks[0]["attack"] in browser.get("/results").text
+    saved = browser.get("/live/facts").json()["attacks"]
+    assert [attack["attack"] for attack in saved] == [attack["attack"] for attack in attacks]
 
 
 def test_other_websites_cannot_start_anything(done: Finished) -> None:

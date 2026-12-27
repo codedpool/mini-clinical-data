@@ -54,7 +54,15 @@ def test_limits_in_the_wrong_unit_are_refused(client: TestClient) -> None:
 
 
 def test_no_page_shows_an_individual(client: TestClient) -> None:
-    for path in ("/", "/results", "/v1/catalog", "/v1/quality", "/health", "/openapi.json"):
+    for path in (
+        "/",
+        "/results",
+        "/live/facts",
+        "/v1/catalog",
+        "/v1/quality",
+        "/health",
+        "/openapi.json",
+    ):
         reply = client.get(path)
         assert reply.status_code == 200
         assert "PT-" not in reply.text

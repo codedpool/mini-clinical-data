@@ -5,9 +5,8 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from clinical_platform.api.desk import CountReply, Desk
 from clinical_platform.api.live import live_routes
@@ -15,7 +14,7 @@ from clinical_platform.errors import StudyError
 from clinical_platform.pipeline import RunOptions
 from clinical_platform.query.spec import Study, load_study
 
-HERE = Path(__file__).parent
+STATIC = Path(__file__).parent / "static"
 
 
 def create_app(
@@ -26,9 +25,9 @@ def create_app(
     app = FastAPI(title="Mini Clinical Data Platform", version="1")
     _add_safe_errors(app)
     _add_api(app, desk)
-    _add_pages(app, desk, can_run=options is not None)
+    _add_pages(app)
     app.include_router(live_routes(desk, study_path, options))
-    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
 
 
@@ -68,28 +67,17 @@ def _add_api(app: FastAPI, desk: Desk) -> None:
     @app.get("/v1/quality")
     def data_quality() -> Any:
         """Rows read, kept and removed, and how many rows each rule affected."""
-        return desk.report("quality_report")
+        return desk.quality()
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
 
-def _add_pages(app: FastAPI, desk: Desk, *, can_run: bool) -> None:
-    templates = Jinja2Templates(HERE / "templates")
+def _add_pages(app: FastAPI) -> None:
+    """Both pages are the same built React app (see /frontend), which reads the address itself."""
 
-    def context() -> dict[str, Any]:
-        return {
-            "answer": desk.official_answer,
-            "official": desk.official.model_dump(exclude_none=True),
-            "quality": desk.report("quality_report"),
-        }
-
-    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def live(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "live.html", context() | {"can_run": can_run})
-
-    @app.get("/results", response_class=HTMLResponse, include_in_schema=False)
-    def results(request: Request) -> HTMLResponse:
-        more = {"catalog": desk.catalog, "attacks": desk.report("attack_report")}
-        return templates.TemplateResponse(request, "results.html", context() | more)
+    @app.get("/", include_in_schema=False)
+    @app.get("/results", include_in_schema=False)
+    def page() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
