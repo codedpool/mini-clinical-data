@@ -1,0 +1,59 @@
+[project]
+name = "clinical-platform"
+version = "0.1.0"
+description = "Turns raw patient records into one clean, private dataset that researchers can query."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "duckdb>=1.2",
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "pyarrow>=18",
+    "pydantic>=2.10",
+    "pyyaml>=6",
+    "typer>=0.15",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+clinical = "clinical_platform.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "hypothesis>=6.120",
+    "mypy>=1.14",
+    "pytest>=8.3",
+    "pytest-xdist>=3.6",
+    "ruff>=0.9",
+    "types-pyyaml>=6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clinical_platform"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PT", "C4", "PTH"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["clinical_platform"]
+
+[[tool.mypy.overrides]]
+module = ["pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
