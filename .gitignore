@@ -28,3 +28,5 @@ dist/
 *.pdf
 /rehearsal/
 /sample-data/
+
+node_modules/
