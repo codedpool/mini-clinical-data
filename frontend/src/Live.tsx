@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Facts, Study } from "./api";
 import { Director, EMPTY, type Part, type Story } from "./director";
@@ -38,7 +38,7 @@ function LiveScreen({ facts }: { facts: Facts }) {
 
   return (
     <div className={story.dark ? "live dark" : "live"}>
-      <Scene simulation={simulation} />
+      <WithoutGraphics><Scene simulation={simulation} /></WithoutGraphics>
       <header>
         <strong>Mini Clinical Data Platform</strong>
         <nav>
@@ -82,6 +82,17 @@ function LiveScreen({ facts }: { facts: Facts }) {
       </footer>
     </div>
   );
+}
+
+/** If the browser cannot draw in 3D, the words and numbers still work on their own. */
+class WithoutGraphics extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? <div /> : this.props.children;
+  }
 }
 
 function Words({ story }: { story: Story }) {
