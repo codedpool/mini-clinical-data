@@ -208,7 +208,8 @@ def _load_made_up_ids(con: duckdb.DuckDBPyConnection, pseudonymizer: Pseudonymiz
 
     encounters = _column(
         con,
-        """SELECT raw_encounter FROM clean_condition UNION SELECT raw_encounter FROM clean_medication
+        """SELECT raw_encounter FROM clean_condition
+           UNION SELECT raw_encounter FROM clean_medication
            UNION SELECT raw_encounter FROM clean_observation""",
     )
     payers = _column(con, "SELECT DISTINCT raw_payer FROM clean_medication")
@@ -230,11 +231,10 @@ def _made_up(pseudonymizer: Pseudonymizer, kind: str, raw: list[str]) -> list[st
 def _copy_in(
     con: duckdb.DuckDBPyConnection, name: str, columns: dict[str, list[str] | list[int]]
 ) -> None:
-    types = {str: pa.string(), int: pa.int32()}
     arrow = pa.table(
         {
-            column: pa.array(values, types[type(values[0])] if values else pa.string())
-            for column, values in columns.items()
+            name: pa.array(values, pa.int32() if name == "shift_days" else pa.string())
+            for name, values in columns.items()
         }
     )
     con.register("incoming", arrow)
