@@ -1,0 +1,202 @@
+# One standard unit per lab test, plus every way a value may legitimately arrive.
+#
+#   unit        the only unit published for this test
+#   plausible   results outside this range (in the standard unit) are rejected as impossible
+#   convert     other accepted units: standard = value * factor + offset.
+#               `input` limits the values believed to really be in that unit.
+#   mislabelled the label is known to be wrong when the value falls in `values`;
+#               `actual` is the unit the number is really in
+
+unit_spellings:            # spelling differences only; the number never changes
+  "[iu]/l": U/L
+  "iu/l": U/L
+  "k/ul": 10*3/uL
+  "m/ul": 10*6/uL
+  "ug/l": ng/mL
+  "miu/l": m[IU]/L
+  "mmhg": mm[Hg]
+  "percent": "%"
+
+names_kept_as_written:     # one code, two different tests: never merge or de-duplicate by code
+  - "5767-9"               # used for both "Appearance of Urine" and "Odor of Urine"
+
+tests:
+  # --- diabetes and kidney
+  "4548-4":
+    unit: "%"
+    plausible: [2, 20]
+    convert:
+      mmol/mol: {factor: 0.09148, offset: 2.152, input: [15, 200]}   # IFCC to NGSP
+  "33914-3":
+    unit: mL/min/{1.73_m2}
+    plausible: [0, 250]
+    convert:
+      mL/min: {factor: 1}  # LOINC 33914-3 is per 1.73 m2 by definition; the short label is incomplete
+  "14959-1": {unit: mg/g, plausible: [0, 30000]}
+  "2339-0": &glucose
+    unit: mg/dL
+    plausible: [5, 2000]
+    convert: {mmol/L: {factor: 18.016, input: [1, 60]}}
+  "2345-7": *glucose
+  "38483-4": &creatinine
+    unit: mg/dL
+    plausible: [0, 150]
+    convert: {umol/L: {factor: 0.01131, input: [10, 5000]}}
+  "2160-0": *creatinine
+  "6299-2": {unit: mg/dL}
+  "3094-0": {unit: mg/dL}
+
+  # --- proteins. In the Coherent data the g/L and g/dL labels of these two are swapped.
+  "10834-0":
+    unit: g/dL
+    plausible: [0.5, 10]
+    convert: {g/L: {factor: 0.1, input: [10, 100]}}
+    mislabelled: [{label: g/L, values: [0.5, 9.99], actual: g/dL}]
+  "2885-2":
+    unit: g/dL
+    plausible: [1, 15]
+    convert: {g/L: {factor: 0.1, input: [20, 150]}}
+    mislabelled: [{label: g/dL, values: [20, 150], actual: g/L}]
+  "1751-7":
+    unit: g/dL
+    plausible: [0.5, 10]
+    convert: {g/L: {factor: 0.1, input: [10, 100]}}
+
+  # --- lipids
+  "2093-3": &cholesterol
+    unit: mg/dL
+    plausible: [0, 2000]
+    convert: {mmol/L: {factor: 38.67, input: [0, 40]}}
+  "2085-9": *cholesterol
+  "18262-6": *cholesterol
+  "2571-8":
+    unit: mg/dL
+    plausible: [0, 10000]
+    convert: {mmol/L: {factor: 88.57, input: [0, 100]}}
+
+  # --- vital signs
+  "29463-7":
+    unit: kg
+    plausible: [0.2, 650]
+    convert: {"[lb_av]": {factor: 0.45359237}}
+  "8302-2":
+    unit: cm
+    plausible: [20, 275]
+    convert: {"[in_i]": {factor: 2.54}, m: {factor: 100}}
+  "8310-5":
+    unit: Cel
+    plausible: [20, 47]
+    convert: {"[degF]": {factor: 0.5555555556, offset: -17.7777777778, input: [68, 117]}}
+  "39156-5": {unit: kg/m2, plausible: [5, 200]}
+  "8480-6": {unit: "mm[Hg]", plausible: [20, 350]}
+  "8462-4": {unit: "mm[Hg]", plausible: [0, 250]}
+  "8867-4": {unit: /min, plausible: [0, 400]}
+  "9279-1": {unit: /min, plausible: [0, 150]}
+  "2708-6": {unit: "%", plausible: [0, 100]}
+  "9843-4": {unit: cm, plausible: [10, 80]}
+  "74006-8": {unit: kg}
+  "59576-9": {unit: "%", plausible: [0, 100]}
+  "77606-2": {unit: "%", plausible: [0, 100]}
+
+  # --- blood count
+  "718-7":
+    unit: g/dL
+    plausible: [0.5, 30]
+    convert: {g/L: {factor: 0.1, input: [31, 300]}}
+  "4544-3": {unit: "%", plausible: [0, 100]}
+  "20570-8": {unit: "%", plausible: [0, 100]}
+  "6690-2": {unit: 10*3/uL}
+  "26464-8": {unit: 10*3/uL}
+  "777-3": {unit: 10*3/uL}
+  "26515-7": {unit: 10*3/uL}
+  "789-8": {unit: 10*6/uL}
+  "26453-1": {unit: 10*6/uL}
+  "787-2": {unit: fL}
+  "30428-7": {unit: fL}
+  "21000-5": {unit: fL}
+  "32207-3": {unit: fL}
+  "32623-1": {unit: fL}
+  "785-6": {unit: pg}
+  "786-4": {unit: g/dL}
+  "788-0": {unit: "%"}
+  "30385-9": {unit: "%"}
+
+  # --- chemistry
+  "2947-0": {unit: mmol/L}
+  "2951-2": {unit: mmol/L}
+  "6298-4": {unit: mmol/L}
+  "2823-3": {unit: mmol/L}
+  "2069-3": {unit: mmol/L}
+  "2075-0": {unit: mmol/L}
+  "20565-8": {unit: mmol/L}
+  "2028-9": {unit: mmol/L}
+  "33037-3": {unit: mmol/L}
+  "49765-1": {unit: mg/dL}
+  "17861-6": {unit: mg/dL}
+  "19123-9": {unit: mg/dL}
+  "1742-6": {unit: U/L}
+  "1920-8": {unit: U/L}
+  "6768-6": {unit: U/L}
+  "1975-2": {unit: mg/dL}
+  "42719-5": {unit: mg/dL}
+  "2276-4": {unit: ng/mL}
+  "2498-4": {unit: ug/dL}
+  "2500-7": {unit: ug/dL}
+  "2502-3": {unit: "%"}
+  "3016-3": {unit: "m[IU]/L"}
+  "3024-7": {unit: ng/dL}
+  "2857-1": {unit: ng/mL}
+  "33762-6": {unit: pg/mL}
+  "89579-7": {unit: pg/mL}
+
+  # --- heart, lung, bone, cancer
+  "10230-1": {unit: "%", plausible: [0, 100]}
+  "19926-5": {unit: "%"}
+  "38265-5": {unit: "{T-score}"}
+  "33728-7": {unit: cm}
+  "33756-8": {unit: mm}
+  "85343-2": {unit: "{#}"}
+  "85344-0": {unit: "{#}"}
+  "85352-3": {unit: "{#}"}
+  "57905-2": {unit: ng/mL}
+
+  # --- urine
+  "20505-4": {unit: mg/dL}
+  "5792-7": {unit: mg/dL}
+  "5797-6": {unit: mg/dL}
+  "5804-0": {unit: mg/dL}
+  "5803-2": {unit: pH, plausible: [0, 14]}
+  "5811-5": {unit: "{nominal}"}
+
+  # --- allergy panel
+  "6075-6": {unit: kU/L}
+  "6082-2": {unit: kU/L}
+  "6085-5": {unit: kU/L}
+  "6095-4": {unit: kU/L}
+  "6106-9": {unit: kU/L}
+  "6158-0": {unit: kU/L}
+  "6189-5": {unit: kU/L}
+  "6206-7": {unit: kU/L}
+  "6246-3": {unit: kU/L}
+  "6248-9": {unit: kU/L}
+  "6273-7": {unit: kU/L}
+  "6276-0": {unit: kU/L}
+  "6833-8": {unit: kU/L}
+  "6844-5": {unit: kU/L}
+  "7258-7": {unit: kU/L}
+
+  # --- scores and counts
+  "72106-8": {unit: "{score}"}
+  "72514-3": {unit: "{score}", plausible: [0, 10]}
+  "71970-8": {unit: "{score}", convert: {units: {factor: 1}}}
+  "71972-4": {unit: "{score}", convert: {units: {factor: 1}}}
+  "QOLS": {unit: "{score}"}
+  "QALY": {unit: a}
+  "DALY": {unit: a}
+  "46240-8": {unit: "{count}"}
+  "75443-2": {unit: "{nominal}"}
+  "84215-3": {unit: "{nominal}"}
+  "66519-0": {unit: "%"}
+  "66524-0": {unit: "%"}
+  "66529-9": {unit: "%"}
+  "66534-9": {unit: "%"}
