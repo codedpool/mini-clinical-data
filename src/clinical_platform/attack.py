@@ -14,7 +14,7 @@ from pathlib import Path
 
 import duckdb
 
-from clinical_platform.errors import PlatformError
+from clinical_platform.errors import LayoutError, LeakError, PlatformError, StudyError
 from clinical_platform.pipeline import RunOptions, run
 from clinical_platform.privacy import Pseudonymizer, load_key
 from clinical_platform.query.service import QueryService
@@ -25,6 +25,12 @@ AS_OF = date(2026, 1, 1)
 BORN = date(1970, 5, 17)
 STARTED = date(2015, 3, 10)
 LATER = date(2015, 9, 1)
+
+REFUSED_FOR: dict[type[PlatformError], str] = {
+    StudyError: "not a valid study",
+    LayoutError: "files or columns missing",
+    LeakError: "a private value would have got out",
+}
 
 
 @dataclass(frozen=True)
@@ -311,7 +317,9 @@ def _bad_study_files(work: Path) -> list[CaseResult]:
         path = work / f"study{number}.yaml"
         path.write_text(text, encoding="utf-8")
         actual = _refusal(lambda path=path: load_study(path))  # type: ignore[misc]
-        results.append(CaseResult("Bad queries", attack, "refused: StudyError", actual))
+        results.append(
+            CaseResult("Bad queries", attack, f"refused: {REFUSED_FOR[StudyError]}", actual)
+        )
     return results
 
 
@@ -331,11 +339,11 @@ def _bad_folders(work: Path) -> Iterator[CaseResult]:
         path = data / "conditions.csv"
         path.write_text(path.read_text("utf-8").replace("Diabetes", names[7], 1), "utf-8")
 
-    attacks: list[tuple[str, Callable[[Path], None], str]] = [
-        ("Folder without medications.csv", missing_file, "LayoutError"),
-        ("Empty conditions.csv", empty_file, "LayoutError"),
-        ("observations.csv without its VALUE column", missing_column, "LayoutError"),
-        ("Patient name hidden in a diagnosis name", name_in_description, "LeakError"),
+    attacks: list[tuple[str, Callable[[Path], None], type[PlatformError]]] = [
+        ("Folder without medications.csv", missing_file, LayoutError),
+        ("Empty conditions.csv", empty_file, LayoutError),
+        ("observations.csv without its VALUE column", missing_column, LayoutError),
+        ("Patient name hidden in a diagnosis name", name_in_description, LeakError),
     ]
     for number, (attack, damage, error) in enumerate(attacks):
         sample = Sample(seed=number)
@@ -348,7 +356,7 @@ def _bad_folders(work: Path) -> Iterator[CaseResult]:
         options = RunOptions(data, folder / "out", folder / "private", AS_OF)
         actual = _refusal(lambda options=options: run(options))  # type: ignore[misc]
         left = "nothing published" if not (folder / "out").exists() else "output left behind"
-        expected = f"refused: {error}, nothing published"
+        expected = f"refused: {REFUSED_FOR[error]}, nothing published"
         yield CaseResult("Bad folders", attack, expected, f"{actual}, {left}")
 
 
@@ -356,5 +364,5 @@ def _refusal(action: Callable[[], object]) -> str:
     try:
         action()
     except PlatformError as error:
-        return f"refused: {type(error).__name__}"
+        return f"refused: {REFUSED_FOR.get(type(error), type(error).__name__)}"
     return "accepted"
