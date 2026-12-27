@@ -6,6 +6,7 @@ import json
 import shutil
 import tempfile
 from collections.abc import Iterable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import date
 from importlib.resources import files
@@ -19,6 +20,7 @@ from clinical_platform.checks import leaks
 from clinical_platform.drugs import generic_name
 from clinical_platform.errors import LeakError, PlatformError, ReconciliationError
 from clinical_platform.privacy import Pseudonymizer, load_key
+from clinical_platform.progress import Listener, Progress
 from clinical_platform.quality import QualityReport, build_report
 from clinical_platform.rules import fingerprint_source, lab_rules
 
@@ -44,8 +46,17 @@ class RunOptions:
     shift_dates: bool = True
 
 
-def run(options: RunOptions) -> QualityReport:
-    """Build everything in a side folder and swap it in only if every check passes."""
+def run(
+    options: RunOptions,
+    listener: Listener | None = None,
+    while_swapping: AbstractContextManager[None] | None = None,
+) -> QualityReport:
+    """Build everything in a side folder and swap it in only if every check passes.
+
+    `while_swapping` surrounds the moment the old results are replaced, so that a running server
+    can let go of them.
+    """
+    progress = Progress(listener)
     ingest.check_layout(options.data_dir)
     _refuse_foreign_folder(options.out_dir)
     key = load_key(options.private_dir, options.out_dir)
@@ -55,11 +66,15 @@ def run(options: RunOptions) -> QualityReport:
     building = Path(tempfile.mkdtemp(prefix=".building-", dir=options.out_dir.parent))
     try:
         with tempfile.TemporaryDirectory(prefix="clinical-staging-") as staging:
-            report = _build(options, pseudonymizer, Path(staging) / "staging.duckdb", building)
+            report = _build(
+                options, pseudonymizer, Path(staging) / "staging.duckdb", building, progress
+            )
         findings = leaks.scan(options.data_dir, building)
         if findings:
             raise LeakError("Leak scan failed, nothing was published: " + "; ".join(findings))
-        _swap_in(building, options.out_dir)
+        progress.finished("scan", {"files": sum(p.is_file() for p in building.rglob("*"))})
+        with while_swapping or nullcontext():
+            _swap_in(building, options.out_dir)
     finally:
         shutil.rmtree(building, ignore_errors=True)
     return report
@@ -89,7 +104,11 @@ def _refuse_foreign_folder(out_dir: Path) -> None:
 
 
 def _build(
-    options: RunOptions, pseudonymizer: Pseudonymizer, staging: Path, building: Path
+    options: RunOptions,
+    pseudonymizer: Pseudonymizer,
+    staging: Path,
+    building: Path,
+    progress: Progress,
 ) -> QualityReport:
     research_dir, steward_dir = building / "research", building / "steward"
     research_dir.mkdir()
@@ -99,11 +118,12 @@ def _build(
     con = duckdb.connect(str(staging))
     step = "loading the files"
     try:
-        rows_read = ingest.load(con, options.data_dir)
+        rows_read = ingest.load(con, options.data_dir, progress)
         _load_rules(con, options.as_of)
         for script in TRANSFORMATIONS:
             step = script
             con.execute(_sql(script))
+            progress.finished("clean", _rows_per_rule(con))
         step = "making up IDs"
         _load_made_up_ids(con, pseudonymizer)
         # A separate file: a dropped table can leave readable raw bytes in a database.
@@ -117,6 +137,7 @@ def _build(
         step = "writing the reports"
         report = build_report(con, dataset_id, rows_read)
         _write_outputs(con, report, research_dir, steward_dir)
+        progress.finished("private", {file.file: file.kept for file in report.files})
     except duckdb.Error as error:
         # Database messages can quote data, so only the kind of error is shown.
         kind = type(error).__name__
@@ -128,8 +149,14 @@ def _build(
     return report
 
 
+def _rows_per_rule(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    return dict(con.execute("SELECT rule, count(*) FROM issue GROUP BY rule").fetchall())
+
+
 def _content_hash(options: RunOptions) -> str:
-    total = hashlib.sha256(f"{fingerprint_source()}{options.as_of}{options.shift_dates}".encode())
+    """Identifies the files and rules. The run date is left out on purpose: running again tomorrow
+    must not hand anyone an empty ledger."""
+    total = hashlib.sha256(fingerprint_source().encode())
     for name in ingest.REQUIRED_COLUMNS:
         with (options.data_dir / f"{name}.csv").open("rb") as file:
             total.update(hashlib.file_digest(file, "sha256").digest())
