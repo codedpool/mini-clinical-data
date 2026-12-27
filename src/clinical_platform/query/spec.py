@@ -51,7 +51,7 @@ class Person(_Strict):
 
     @model_validator(mode="after")
     def _not_empty(self) -> Self:
-        if not self.model_fields_set:
+        if not self.model_dump(exclude_none=True):
             raise ValueError("person needs at least one of sex, race or ethnicity")
         return self
 
@@ -103,6 +103,12 @@ class AgeRange(_Strict):
 
     min: Annotated[int, Field(ge=0, le=90)] | None = None
     max: Annotated[int, Field(ge=0, le=89)] | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if self.min is None and self.max is None:
+            raise ValueError("age_at_start needs min, max or both")
+        return self
 
 
 class Study(_Strict):

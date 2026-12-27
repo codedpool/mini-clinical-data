@@ -63,7 +63,10 @@ def find_steps(con: duckdb.DuckDBPyConnection, study: Study) -> list[Step]:
         low, high = study.age_at_start.min, study.age_at_start.max
         query = """SELECT patient_id FROM start_event
                    WHERE age_years >= coalesce(?, 0) AND age_years <= coalesce(?, 90)"""
-        limits = (f"{low} or over" if low is not None else "", f"up to {high}" if high else "")
+        limits = (
+            f"{low} or over" if low is not None else "",
+            f"up to {high}" if high is not None else "",
+        )
         label = f"Aged {' and '.join(filter(None, limits))} at start"
         narrow(label, _ids(con, (query, [low, high])))
     return steps

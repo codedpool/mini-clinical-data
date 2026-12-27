@@ -16,6 +16,12 @@ DIABETES = {"condition": {"codes": ["44054006"]}}
         {"title": "age without start", "all_of": [DIABETES], "age_at_start": {"min": 18}},
         {"title": "two kinds", "all_of": [DIABETES | {"drug": {"ingredient": "metformin"}}]},
         {"title": "empty person", "all_of": [{"person": {}}]},
+        {"title": "blank person", "all_of": [{"person": {"sex": None}}]},
+        {
+            "title": "empty age",
+            "start_event": {"drug": {"ingredient": "metformin"}},
+            "age_at_start": {},
+        },
     ],
     ids=lambda study: str(study["title"]),
 )
