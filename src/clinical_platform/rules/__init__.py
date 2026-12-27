@@ -8,7 +8,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-Action = Literal["rejected", "duplicate_removed", "withheld", "repaired", "flagged"]
+Action = Literal["rejected", "duplicate_removed", "withheld", "changed", "flagged"]
 Range = tuple[float, float]
 
 

@@ -1,4 +1,4 @@
--- Helpers and the issue log. Every rejected, repaired or flagged row ends up in `issue`.
+-- Helpers and the issue log. Every rejected, changed or flagged row ends up in `issue`.
 
 -- The calendar date exactly as written. No time zone conversion. NULL if it is not a real date.
 CREATE MACRO calendar_date(s) AS CASE

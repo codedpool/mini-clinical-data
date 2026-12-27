@@ -1,10 +1,10 @@
-# Every way the pipeline may reject, remove, repair or flag a row.
+# Every way the pipeline may reject, remove, change or flag a row.
 # The SQL may only use rule names listed here; the report shows all of them, including zeros.
 #
 #   rejected           the row does not reach the research data
 #   duplicate_removed  an identical copy was kept
 #   withheld           valid, but left out to protect privacy
-#   repaired           the row is kept and one field was corrected or blanked
+#   changed            the row is kept and one field was corrected, blanked or grouped
 #   flagged            the row is kept unchanged; worth knowing about
 
 # --- any file
@@ -36,10 +36,10 @@ after_death:
   action: flagged
   why: Often legitimate (a cause of death is recorded later), so it is kept and marked.
 stop_date_unreadable:
-  action: repaired
+  action: changed
   why: The stop date is not a real date. The start is still useful, so only the stop is blanked.
 stop_before_start:
-  action: repaired
+  action: changed
   why: The stop contradicts the start. Queries rely on the start, so only the stop is blanked.
 
 # --- patients
@@ -47,13 +47,13 @@ conflicting_patient_rows:
   action: rejected
   why: Two different rows claim the same patient ID and we cannot tell which is true, so both go.
 death_date_unusable:
-  action: repaired
+  action: changed
   why: The death date is unreadable, in the future or before birth, so it is blanked.
 rare_race_grouped:
-  action: repaired
+  action: changed
   why: Fewer than 10 patients share this race, which would single them out. Published as "other".
 birth_date_hidden_90_plus:
-  action: repaired
+  action: changed
   why: Very old patients are easy to recognise, so their birth date is blanked and ages stop at 90.
 
 # --- medications
@@ -84,13 +84,13 @@ value_implausible:
   action: rejected
   why: The value is impossible in its stated unit. It is probably in another unit, but we do not guess.
 unit_spelling:
-  action: repaired
+  action: changed
   why: Same unit written differently. The number is unchanged.
 unit_converted:
-  action: repaired
+  action: changed
   why: Converted to the test's standard unit with a published formula.
 unit_label_corrected:
-  action: repaired
+  action: changed
   why: The label contradicts the value (globulin and total protein have g/L and g/dL swapped).
 unlisted_lab_test:
   action: flagged
@@ -102,5 +102,5 @@ waveform_withheld:
   action: withheld
   why: Long signal recordings (ECG) can act like a fingerprint and answer no count query.
 rare_text_masked:
-  action: repaired
+  action: changed
   why: Fewer than 10 patients share this text result. No count could be released for it anyway.

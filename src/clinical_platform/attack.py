@@ -83,7 +83,9 @@ def _bad_rows(work: Path, study: Study) -> list[CaseResult]:
     log: dict[tuple[str, int], set[str]] = {}
     with (work / "out/steward/row_log.csv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
-            log.setdefault((row["file"], int(row["line"])), set()).add(row["rule"])
+            log.setdefault((row["file"], int(row["line"])), set()).add(
+                f"{row['action']}: {row['rule']}"
+            )
     pseudonymizer = Pseudonymizer(load_key(work / "private"))
     service = QueryService(work / "out", work / "private")
     try:
@@ -108,23 +110,23 @@ def _value_cases(sample: Sample) -> list[_Case]:
     return [
         (
             "HbA1c of 75 sent in mmol/mol instead of %",
-            "unit_converted, counted",
+            "changed: unit_converted, counted",
             lambda o: f"{o.rule('observations', in_mmol)}, {o.counted(converted)}",
         ),
         (
             "HbA1c of 48 labelled % (really mmol/mol)",
-            "value_implausible, not counted",
+            "rejected: value_implausible, not counted",
             lambda o: f"{o.rule('observations', as_percent)}, {o.counted(wrong_label)}",
         ),
-        ("HbA1c with no unit", "missing_unit", lambda o: o.rule("observations", no_unit)),
+        ("HbA1c with no unit", "rejected: missing_unit", lambda o: o.rule("observations", no_unit)),
         (
             "HbA1c of 'high' instead of a number",
-            "value_not_numeric",
+            "rejected: value_not_numeric",
             lambda o: o.rule("observations", not_number),
         ),
         (
             "Patient name typed into a text result",
-            "rare_text_masked",
+            "changed: rare_text_masked",
             lambda o: o.rule("observations", named),
         ),
     ]
@@ -162,27 +164,39 @@ def _record_cases(sample: Sample) -> list[_Case]:
     return [
         (
             "Diagnosis on 30 February",
-            "impossible_date",
+            "rejected: impossible_date",
             lambda o: o.rule("conditions", no_such_day),
         ),
-        ("Lab result before birth", "before_birth", lambda o: o.rule("observations", before_birth)),
+        (
+            "Lab result before birth",
+            "rejected: before_birth",
+            lambda o: o.rule("observations", before_birth),
+        ),
         (
             "Diagnosis for a patient born in 2093",
-            "patient_was_rejected",
+            "rejected: patient_was_rejected",
             lambda o: o.rule("conditions", unborn_row),
         ),
         (
             "Prescription for an unknown patient",
-            "unknown_patient, absent from research data",
+            "rejected: unknown_patient, absent from research data",
             absent,
         ),
         (
             "Prescription that stops before it starts",
-            "stop_before_start",
+            "changed: stop_before_start",
             lambda o: o.rule("medications", backwards),
         ),
-        ("The same diagnosis twice", "exact_duplicate", lambda o: o.rule("conditions", repeated)),
-        ("Row with missing columns", "malformed_row", lambda o: o.rule("conditions", broken)),
+        (
+            "The same diagnosis twice",
+            "duplicate_removed: exact_duplicate",
+            lambda o: o.rule("conditions", repeated),
+        ),
+        (
+            "Row with missing columns",
+            "rejected: malformed_row",
+            lambda o: o.rule("conditions", broken),
+        ),
         ("Two patients sharing one SSN", "kept as 2 unlinked patients", separate),
     ]
 
