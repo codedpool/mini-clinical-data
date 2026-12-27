@@ -26,6 +26,11 @@ dist/
 
 # The hackathon brief is not ours to publish
 *.pdf
+
+# Local working notes
+plan*.md
+PLAN*.md
+*-plan.md
 /rehearsal/
 /sample-data/
 
