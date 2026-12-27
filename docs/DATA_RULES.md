@@ -2,7 +2,8 @@
 
 What the pipeline does with messy rows, why, and how many rows each rule affected in the supplied
 data. The rules live in `src/clinical_platform/rules/quality_rules.yaml`, and every run writes fresh
-counts to `out/steward/quality_report.json`.
+counts to `out/steward/quality_report.json`. Anywhere else, a rule that affected 1 to 9 rows says "under
+10", because some rules count the very patients who share a rare trait.
 
 ## Every row, accounted for
 
@@ -32,7 +33,7 @@ One row can be affected by several "changed" or "flagged" rules, but is removed 
 | stop before start | changed | 70 | The stop contradicts the start. Queries rely on the start, so only the stop is blanked. |
 | conflicting patient rows | rejected | 0 | Two different rows claim the same patient ID and we cannot tell which is true, so both go. |
 | death date unusable | changed | 0 | The death date is unreadable, in the future or before birth, so it is blanked. |
-| rare race grouped | changed | 9 | Fewer than 10 patients share this race, which would single them out. Published as "other". |
+| rare race grouped | changed | under 10 | Fewer than 10 patients share this race, which would single them out. Published as "other". |
 | birth date hidden 90 plus | changed | 521 | Very old patients are easy to recognise, so their birth date is blanked and ages stop at 90. |
 | near repeat prescription | flagged | 8,548 | Same patient, drug and start, but another column differs. Possibly two real prescriptions. |
 | drug name unmapped | flagged | 0 | The code is not in drugs.csv and no generic name could be read from the description. |

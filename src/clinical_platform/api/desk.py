@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from clinical_platform.pipeline import MIN_GROUP
+from clinical_platform.quality import shareable
 from clinical_platform.query.service import Answer, QueryService
 from clinical_platform.query.spec import Study
 
@@ -70,11 +70,6 @@ class Desk:
         # Answered before anyone can ask anything else, so no later question can block it.
         self.official_answer = _reply(self._service.count(self.official))
         self.catalog = self._service.catalog()
-
-
-def shareable(rows: int) -> int | None:
-    """Hide 1 to 9, because some rules count the very patients who share a rare trait."""
-    return None if 0 < rows < MIN_GROUP else rows
 
 
 def _reply(answer: Answer) -> CountReply:

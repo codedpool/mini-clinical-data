@@ -14,7 +14,7 @@ from clinical_platform.attack import run_attacks, save_report
 from clinical_platform.checks import independent, leaks
 from clinical_platform.errors import PlatformError
 from clinical_platform.privacy import Pseudonymizer, load_key
-from clinical_platform.quality import QualityReport
+from clinical_platform.quality import QualityReport, shareable
 from clinical_platform.query.service import Answer, QueryService
 from clinical_platform.query.spec import load_study
 from clinical_platform.sample import Sample
@@ -188,7 +188,9 @@ def _print_report(report: QualityReport) -> None:
     typer.echo("\nRules that affected rows (every rule is in steward/quality_report.json)")
     for rule in report.rules:
         if rule.rows:
-            typer.echo(f"  {rule.rows:>8,}  {rule.name:28}{rule.action}")
+            rows = shareable(rule.rows)
+            shown = "under 10" if rows is None else f"{rows:,}"
+            typer.echo(f"  {shown:>8}  {rule.name:28}{rule.action}")
 
 
 def _print_answer(answer: Answer) -> None:

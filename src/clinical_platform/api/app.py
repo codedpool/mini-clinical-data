@@ -80,4 +80,5 @@ def _add_pages(app: FastAPI) -> None:
     @app.get("/", include_in_schema=False)
     @app.get("/results", include_in_schema=False)
     def page() -> FileResponse:
-        return FileResponse(STATIC / "index.html")
+        # Always ask again, so a rebuilt page never points at files that are gone.
+        return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})

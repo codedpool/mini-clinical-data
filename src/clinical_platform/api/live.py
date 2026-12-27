@@ -16,11 +16,12 @@ from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import StreamingResponse
 
 from clinical_platform import pipeline
-from clinical_platform.api.desk import Desk, shareable
+from clinical_platform.api.desk import Desk
 from clinical_platform.attack import run_attacks, save_report
 from clinical_platform.errors import PlatformError
 from clinical_platform.ingest import REQUIRED_COLUMNS
 from clinical_platform.progress import Event
+from clinical_platform.quality import shareable
 
 Message = dict[str, Any]
 Send = Callable[[Message], None]
@@ -36,7 +37,8 @@ def live_routes(desk: Desk, study_path: Path, options: pipeline.RunOptions | Non
             raise HTTPException(403, "Start this from the live screen.")
         if not busy.acquire(blocking=False):
             raise HTTPException(409, "Something is already running. Wait for it to finish.")
-        return StreamingResponse(_stream(work, busy), media_type="application/x-ndjson")
+        messages = _start(work, busy)
+        return StreamingResponse(_lines(messages), media_type="application/x-ndjson")
 
     @router.get("/facts")
     def facts() -> Message:
@@ -76,8 +78,8 @@ def live_routes(desk: Desk, study_path: Path, options: pipeline.RunOptions | Non
     return router
 
 
-def _stream(work: Callable[[Send], None], busy: threading.Lock) -> Iterator[str]:
-    """Do the work in the background and pass on each message the moment it is sent."""
+def _start(work: Callable[[Send], None], busy: threading.Lock) -> "queue.Queue[Message | None]":
+    """Do the work in the background. It finishes, and frees the lock, even if nobody listens."""
     messages: queue.Queue[Message | None] = queue.Queue()
 
     def background() -> None:
@@ -93,6 +95,11 @@ def _stream(work: Callable[[Send], None], busy: threading.Lock) -> Iterator[str]
             messages.put(None)
 
     threading.Thread(target=background, daemon=True).start()
+    return messages
+
+
+def _lines(messages: "queue.Queue[Message | None]") -> Iterator[str]:
+    """Pass on each message the moment it is sent."""
     while (message := messages.get()) is not None:
         yield json.dumps(message) + "\n"
 

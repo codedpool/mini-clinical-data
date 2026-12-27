@@ -21,11 +21,10 @@ from clinical_platform.drugs import generic_name
 from clinical_platform.errors import LeakError, PlatformError, ReconciliationError
 from clinical_platform.privacy import Pseudonymizer, load_key
 from clinical_platform.progress import Listener, Progress
-from clinical_platform.quality import QualityReport, build_report
+from clinical_platform.quality import MIN_GROUP, QualityReport, build_report
 from clinical_platform.rules import fingerprint_source, lab_rules
 
 EARLIEST_DATE = date(1900, 1, 1)
-MIN_GROUP = 10
 MAX_TEXT_LENGTH = 200
 RESEARCH_TABLES = ("patient", "condition", "medication", "observation")
 TRANSFORMATIONS = (

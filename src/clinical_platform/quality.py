@@ -15,6 +15,12 @@ RESEARCH_TABLE = {
     "observations": "observation",
 }
 REMOVING_ACTIONS = ("rejected", "duplicate_removed", "withheld")
+MIN_GROUP = 10
+
+
+def shareable(rows: int) -> int | None:
+    """Hide 1 to 9, because some rules count the very patients who share a rare trait."""
+    return None if 0 < rows < MIN_GROUP else rows
 
 
 @dataclass(frozen=True)
