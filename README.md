@@ -30,10 +30,22 @@ uv run clinical run --data sample-data --out out-sample
 | `uv run clinical verify --data <folder>` | Recalculates the answer without the pipeline, recounts the rows, and searches all outputs for raw IDs and names |
 | `uv run clinical attack --out out` | Feeds in 28 bad inputs and hostile queries and shows each response |
 | `uv run clinical ask <study.yaml>` | Answers another question. Try the files in `studies/examples` |
-| `uv run clinical serve` | Opens the API and demo screen at http://127.0.0.1:8000 (`/docs` lists the API) |
 | `uv run pytest -n auto` | Runs the tests |
 
-Stop `clinical serve` before running the pipeline into the same output folder again.
+## Watch it live
+
+After one `clinical run`:
+
+```
+uv run clinical serve --data path/to/coherent-clinical-data-csv
+```
+
+Open http://127.0.0.1:8000 and press "Run the pipeline". The real pipeline runs, and every number on
+the screen comes from it as it happens. You can also attack it, try to cheat it, or ask your own
+question. `/results` has the full tables and `/docs` lists the API. Without `--data` everything works
+except starting a run.
+
+To run the pipeline from the terminal into the same output folder, stop `clinical serve` first.
 
 ## Ask a new question
 
@@ -70,7 +82,12 @@ To reuse the same made-up IDs on another machine, set `CLINICAL_KEY` to a 64-cha
 | `src/clinical_platform/rules/` | Lab units, drug names and data quality rules, as plain files |
 | `src/clinical_platform/query/` | Study format, patient matching and the privacy guard |
 | `src/clinical_platform/checks/` | The independent answer and the leak scan |
+| `src/clinical_platform/api/` | The API, the live event stream and the built screens (`static/`) |
+| `frontend/` | The source of the screens: React, TypeScript and Three.js |
 | `docs/` | [Design](docs/DESIGN.md), [data rules](docs/DATA_RULES.md), [AI log](docs/AI_LOG.md), [demo script](docs/DEMO.md) |
+
+The built screens are included, so you only need Node.js to change them: in `frontend`, run
+`npm ci`, then `npm run dev` while `clinical serve` is running, and `npm run build` when done.
 
 Data: [Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/), MITRE,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All patients are synthetic. This project
