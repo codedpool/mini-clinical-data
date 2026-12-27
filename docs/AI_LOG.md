@@ -20,6 +20,16 @@ is responsible for the result.
 | The leak scan skipped names and IDs if a folder's column headers were in lower case, and names in scripts such as Hindi | The same random folders, then reading the scan again | Fixed, with a test |
 | The memory of released counts started again whenever the pipeline ran on a later day | Review of what identifies a dataset | It now depends only on the files and the rules |
 
+## What the person changed
+
+- **Asked for a real screen.** The first version was a plain page. It was sent back twice: first to
+  show the pipeline running live, then to use a better stack than plain HTML.
+- **Said the refusal looked broken.** The screen went dark with no clear reason. It now shows the
+  released answer next to the refused one, and the lights come back.
+- **Said the 3D tube did nothing.** It now pours out the patients, locks on a refusal and can be moved.
+- **Asked "are you sure it is complete?"** That led to the random-folder check, which found the blank
+  `TYPE` and leak scan bugs listed above.
+
 ## What was rejected
 
 - **Reporting how the answer moves when the definition changes.** It is useful for science, but the
