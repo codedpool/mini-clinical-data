@@ -100,7 +100,7 @@ To reuse the same made-up IDs on another machine, set `CLINICAL_KEY` to a 64-cha
 | `src/clinical_platform/checks/` | The independent answer and the leak scan |
 | `src/clinical_platform/api/` | The API, the live event stream and the built screens (`static/`) |
 | `frontend/` | The source of the screens: React, TypeScript and Three.js |
-| `docs/` | [Design](docs/DESIGN.md), [data rules](docs/DATA_RULES.md), [AI log](docs/AI_LOG.md), [demo script](docs/DEMO.md) |
+| `docs/` | [Design](docs/DESIGN.md), [data rules](docs/DATA_RULES.md), [AI log](docs/AI_LOG.md) |
 
 The built screens are included, so you only need Node.js to change them: in `frontend`, run
 `npm ci`, then `npm run dev` while `clinical serve` is running, and `npm run build` when done.
