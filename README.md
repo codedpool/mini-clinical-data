@@ -5,6 +5,14 @@
 Turns four raw patient CSV files into one clean, private dataset, and answers questions about it
 with counts only. Built for Dumroo Hackathon 2026, Problem 3.
 
+## Try it live
+
+**https://mini-clinical-data.onrender.com**
+
+The real data may not be uploaded, so the live site runs on 3,500 invented patients and its answer
+is 875. On the supplied data the answer is **66**, as the video shows. The first visit can take about
+a minute while the free server wakes up.
+
 ## Watch the demo
 
 Two and a half minutes: the problem first, then the platform running on the full dataset.
