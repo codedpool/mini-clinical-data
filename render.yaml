@@ -1,0 +1,15 @@
+# Deploys the live demo to Render as one web service. It runs on invented patients, made during the
+# build, so no data file is uploaded and no secret is needed: the ID key is created on the spot.
+services:
+  - type: web
+    name: mini-clinical-data
+    runtime: python
+    plan: free
+    buildCommand: >-
+      uv sync --locked --no-dev &&
+      rm -rf demo-data out private &&
+      uv run --no-dev clinical sample --out demo-data --patients 3500 &&
+      uv run --no-dev clinical run --data demo-data &&
+      uv run --no-dev clinical attack --out out
+    startCommand: uv run --no-dev clinical serve --data demo-data --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
