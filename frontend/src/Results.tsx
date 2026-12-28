@@ -35,7 +35,11 @@ export default function Results() {
         <QualitySection quality={quality} />
         <AttackSection attacks={attacks} />
       </main>
-      <footer>Synthetic patients only. Data: Coherent Data Set, MITRE, CC BY 4.0.</footer>
+      <footer>
+        {facts.invented
+          ? "These patients were invented for this demo, so the numbers differ from the supplied data."
+          : "Synthetic patients only. Data: Coherent Data Set, MITRE, CC BY 4.0."}
+      </footer>
     </div>
   );
 }

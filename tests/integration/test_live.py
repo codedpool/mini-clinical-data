@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from clinical_platform.api.app import create_app
 from clinical_platform.cli import OFFICIAL_STUDY
-from clinical_platform.sample import Sample
+from clinical_platform.sample import INVENTED_NOTE, Sample
 from conftest import Finished, run_sample
 
 SENDER = {"X-Sender": "live-screen"}
@@ -91,3 +91,9 @@ def test_other_websites_cannot_start_anything(done: Finished) -> None:
 
 def test_without_a_data_folder_the_pipeline_cannot_be_started(done: Finished) -> None:
     assert client(done, can_run=False).post("/live/run", headers=SENDER).status_code == 409
+
+
+def test_screen_is_told_when_the_patients_are_invented(done: Finished) -> None:
+    assert client(done).get("/live/facts").json()["invented"] is True
+    (done.options.data_dir / INVENTED_NOTE).unlink()
+    assert client(done).get("/live/facts").json()["invented"] is False

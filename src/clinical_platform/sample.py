@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from datetime import date, timedelta
 from pathlib import Path
 
+INVENTED_NOTE = "INVENTED.txt"
+
 
 def _columns(text: str) -> list[str]:
     return text.split(",")
@@ -132,7 +134,13 @@ class Sample:
         folder.mkdir(parents=True, exist_ok=True)
         for name, lines in self._lines.items():
             (folder / f"{name}.csv").write_text("".join(lines), encoding="utf-8", newline="")
+        text = "Every patient in this folder is invented.\n"
+        (folder / INVENTED_NOTE).write_text(text, encoding="utf-8", newline="")
         return folder
+
+
+def is_invented(folder: Path) -> bool:
+    return (folder / INVENTED_NOTE).is_file()
 
 
 def _csv_line(values: list[str]) -> str:

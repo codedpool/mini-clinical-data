@@ -67,6 +67,8 @@ export interface Study {
 }
 export interface Facts {
   can_run: boolean;
+  /** True when the server runs on made-up patients instead of the supplied data. */
+  invented: boolean;
   official: Study;
   answer: Reply;
   quality: Quality;

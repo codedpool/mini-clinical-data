@@ -22,6 +22,7 @@ from clinical_platform.errors import PlatformError
 from clinical_platform.ingest import REQUIRED_COLUMNS
 from clinical_platform.progress import Event
 from clinical_platform.quality import shareable
+from clinical_platform.sample import is_invented
 
 Message = dict[str, Any]
 Send = Callable[[Message], None]
@@ -45,6 +46,7 @@ def live_routes(desk: Desk, study_path: Path, options: pipeline.RunOptions | Non
         """Everything the screen needs to open."""
         return {
             "can_run": options is not None,
+            "invented": options is not None and is_invented(options.data_dir),
             "official": desk.official.model_dump(exclude_none=True),
             "answer": desk.official_answer.model_dump(),
             "quality": desk.quality(),
